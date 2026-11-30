@@ -8,7 +8,7 @@ We measure how far a category's embedding centroid moves between overhead imager
 - **New to the project?** Read [PROJECT_EXPLAINED.md](PROJECT_EXPLAINED.md), a plain-English account of every concept, step, result and mistake fixed.
 - **The paper:** [docs/paper/RAIT_paper_submitted.pdf](docs/paper/RAIT_paper_submitted.pdf), submitted to RAIT 2027 and under review.
 
-## Status (30 Nov 2026)
+## Status (1 Dec 2026): all planned work done
 
 **In the paper** (300 ground-truth crops per category and domain, seed 42):
 - Drift for six categories in three comparisons: P1 DOTA–VisDrone (small and large vehicle, three encoders), P2 xView–VisDrone (car, bus, truck) and P3 xView–UAVid (building).
@@ -31,7 +31,12 @@ We measure how far a category's embedding centroid moves between overhead imager
   - detector scores at an 8 px minimum box size as well as 16 px (the xView car gap depends on it).
 - Limitations are listed as threats to validity in `PROJECT_EXPLAINED.md` §9.
 
-**In progress** (see `PROJECT_EXPLAINED.md` §0 and §10): better wording in the detectors, and a small trained adapter for OWLv2. Zooming and viewing angle (UAVDT) are future work.
+**Improvement steps** (30 Nov – 1 Dec; [results/NEW_EXPERIMENTS_2026-12.md](results/NEW_EXPERIMENTS_2026-12.md)):
+- Everyday wording raises DOTA–VisDrone AP50 on both platforms; no gain on xView.
+- OWLv2's low overhead score is mostly its word-independent shift and scale for small-vehicle, car and truck.
+- An adapter trained on overhead images raises DOTA mean AP50 from 42 to 63 and lowers drone AP50; mixed on xView.
+
+Conclusion and future work: `PROJECT_EXPLAINED.md` §10. Not done: zooming, viewing angle (UAVDT).
 
 ## Repository layout
 
@@ -75,6 +80,8 @@ object_level.py             C1 per-object text margin vs detection, size held fi
 same_backbone.py            C2 CLIP ViT-L/14 vs RemoteCLIP (encode: encode_full_scale.py --model clip_l14) -> results/full_scale
 controls_quality.py         C3 blur / colour matched UAV crops, UAV-donor placebo -> results/full_scale
 rescore_min_size.py         detector scores at 16 px and 8 px minimum box size  -> results/detection
+prompt_search.py            Step 2 better wording, chosen on development images  -> results/detection
+adapter_owl.py              Step 3 score parts, trained head on frozen OWLv2     -> results/detection
 scripts/plots/              mid-semester plots (yardstick, drift ratio, PCA/t-SNE, % of CLIP)
 
 notebooks/
@@ -82,7 +89,7 @@ notebooks/
   03_remoteclip.ipynb             loads P1 results, CLIP vs RemoteCLIP analysis and plot
   04_finetune_visdrone_clip.ipynb fine-tuned CLIP arm (held-out split), three-way comparison
 
-results/            all result JSON/CSV/tables/figures (committed); results/archive/ holds superseded ones
+results/            all result JSON/CSV/tables/figures (committed); results/figures_2026-11 and figures_2026-12; results/archive/ holds superseded ones
 final_premst_results/  paper-ready figures + make_final_figures.py (the paper's t-SNE figure comes from here)
 configs/experiment.yaml   Phase-1 reproduction configuration
 diagrams/           draw.io sources for the midsem report diagrams
@@ -122,6 +129,7 @@ models/RemoteCLIP/RemoteCLIP-ViT-L-14.pt
 models/finetuned_clip_visdrone_heldout/finetuned_clip_visdrone_heldout_epoch3.pt
 embeddings/{phase1_lightning,phase1_local,remoteclip_vs_clip,xview_vs_visdrone}/   the paper's cached *_feats.npy / *_labels.npy
 embeddings/full_scale/                     November full-scale, control and OWLv2-space embeddings
+embeddings/adapter/                        Step 3 training patches, development features and trained heads (regenerable)
 data/processed/detection/                  detection benchmark images, COCO ground truth, detections, SAM proposals
 ```
 

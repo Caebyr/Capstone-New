@@ -1,0 +1,13 @@
+task,domain,head,AP50,ci_lo,ci_hi
+D1,overhead,text-nms0.5,30.7,26.3,36.4
+D1,overhead,wording-nms0.5,42.3,37.2,48.2
+D1,overhead,adapter-overhead,63.3,57.1,68.6
+D1,uav,text-nms0.5,43.1,42.1,44.3
+D1,uav,wording-nms0.5,53.7,52.6,54.9
+D1,uav,adapter-overhead,27.1,26.0,28.3
+D2,overhead,text-nms0.5,12.6,11.7,13.7
+D2,overhead,wording-nms0.5,13.3,12.3,14.5
+D2,overhead,adapter-overhead,20.7,19.3,22.4
+D2,uav,text-nms0.5,51.0,49.3,52.6
+D2,uav,wording-nms0.5,51.4,49.8,53.2
+D2,uav,adapter-overhead,11.4,10.5,12.5

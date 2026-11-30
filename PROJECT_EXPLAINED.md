@@ -8,7 +8,7 @@ This is a plain-English reference for the final presentation, for revision, and 
 
 Numbers come from the result files in `results/`. Where the paper submitted to RAIT 2027 words something differently, the paper's wording wins for the paper, but the numbers here are the same ones.
 
-*Last updated: 30 November 2026. This version corrects errors in the 26 November version; **do not use older copies**. Start with Section 0.*
+*Last updated: 1 December 2026. All planned steps are done. **Do not use older copies** (especially those from before 30 November). Start with Section 0.*
 
 ---
 
@@ -24,7 +24,7 @@ Numbers come from the result files in `results/`. Where the paper submitted to R
 7. [What we can and cannot claim](#7-what-we-can-and-cannot-claim)
 8. [Mistakes we caught and fixed](#8-mistakes-we-caught-and-fixed)
 9. [Limitations and threats to validity](#9-limitations-and-threats-to-validity)
-10. [Where the project goes next](#10-where-the-project-goes-next)
+10. [Conclusion and future work](#10-conclusion-and-future-work)
 11. [Questions an examiner might ask](#11-questions-an-examiner-might-ask)
 12. [Where everything lives](#12-where-everything-lives)
 13. [Timeline of changes](#13-timeline-of-changes)
@@ -34,62 +34,50 @@ Numbers come from the result files in `results/`. Where the paper submitted to R
 
 ## 0. Read this first: what is ready, what is not
 
-Every November result has one of three labels. The same labels appear in Section 6.
+**Everything is now ready to write up.** All planned steps (0, 2, 3 and 5) are done. Zooming in (step 1) and viewing angle (step 4, UAVDT) were not done: write them as future work.
 
-- **READY**: checked against the result files; safe to write up with the limits stated.
-- **HOLD**: the experiment ran, but something must be fixed before it is cited. (Nothing is on hold now.)
-- **PLANNED**: not done yet.
-
-### 0.1 Ready to write now
+### 0.1 Ready to write
 
 | Topic | What you can say | Where |
 |---|---|---|
 | Background, datasets, models, method | Everything in Sections 2–4 | 2–4 |
 | The submitted paper | All its results, as printed in the paper | 6.1–6.7 |
-| Full-scale check (A1–A3) | Every qualitative claim we re-tested held with up to 5,000 crops per category and domain, and in at least 19 of 20 random samples | 6.8 |
+| Larger samples (A1–A3) | Every qualitative claim we re-tested held with up to 5,000 crops per category and domain, and in at least 19 of 20 random samples | 6.8 |
 | Same-platform baseline (A4) | For CLIP B/32 and RemoteCLIP, DOTA–VisDrone drift is no larger than the drift between two overhead datasets; xView–drone drift is larger | 6.9 |
-| Shrinking test (A5) | Shrinking drone crops removes about two-thirds of CLIP's drift for xView cars and buildings | 6.9 |
+| Shrinking test (A5) | Shrinking drone crops removes 60–68% of CLIP's xView drift, and 26–54% of the accuracy gap | 6.9 |
 | Prompt test on crops (A5) | RemoteCLIP's overhead accuracy depends strongly on the wording | 6.10 |
-| Detectors (B1–B3) | OWLv2 and Grounding DINO score lower overhead in all six categories (OWLv2 large-vehicle: intervals overlap). **Give cars at both 16 px and 8 px** | 6.11 |
+| Detectors (B1–B3) | Lower AP50 overhead in all six categories (OWLv2 large-vehicle: intervals overlap). **Give cars at both 16 px and 8 px** | 6.11 |
 | SAM pipeline (B4) | SAM covers a similar share of objects in every set; on xView, few survive naming | 6.11 |
-| OWLv2 boxes and drift vs loss (B5) | A well-overlapping candidate box exists for 88–100% of overhead objects; no drift–loss correlation is significant | 6.12 |
+| OWLv2 boxes; drift vs loss (B5) | A well-overlapping candidate box exists for 88–100% of overhead objects; no drift–loss correlation is significant | 6.12 |
+| Object-level test (C1) | Text alignment goes with detection on drone images, and only in some cases overhead | 6.13 |
 | CLIP ViT-L/14 (C2) | The numbers only, not a cause | 6.14 |
-| Object-level test (C1) | Text alignment goes with detection on drone images, and only in some cases overhead; size accounts for part of the overhead penalty | 6.13 |
 | Blur and colour test (C3) | After shrinking, overhead-specific colour and blur account for 0 to 4 points of accuracy | 6.15 |
+| **Better wording (Step 2)** | Everyday words raise DOTA–VisDrone AP50 a lot, on both platforms; no gain on xView; satellite wording does not help detectors | 6.16 |
+| **Why OWLv2 scores overhead boxes low (Step 3)** | For small-vehicle, car and truck, mostly the part of the score that does not use the words | 6.17 |
+| **Trained adapter (Step 3)** | Raises overhead AP50 clearly on DOTA, partly on xView; lowers it on drone images | 6.18 |
+| Conclusion | Section 10 | 10 |
 
-### 0.2 Corrections (Step 0): done on 30 November
+### 0.2 What changed since the pack of 30 November
 
-| Item | What was wrong | Now |
-|---|---|---|
-| C1, object-level test | 7,791 VisDrone boxes were counted twice | Re-run per task without duplicates (6.13). The result changed: the link is uneven overhead, and size matters more for D2 |
-| C3, blur and colour | No intervals; blur misread | Intervals added; reading corrected (6.15) |
-| Detection size cut-off | 16 px left only 3.9% of xView validation cars | Re-scored at 8 px (6.11). **The car gap shrinks from 10 vs 79 to 33 vs 70 (OWLv2)** |
-| November figures | Titles overstated | Regenerated |
-| `README.md`, `results/NEW_EXPERIMENTS_2026-11.md` | Older wording | Corrected; this file still wins if they differ |
+| If you already wrote... | Change it |
+|---|---|
+| "xView cars: 10 vs 79" | Add the 8 px result: 33 vs 70 (OWLv2), 24 vs 69 (Grounding DINO) |
+| C1 or C3 as pending | Both are ready: 6.13 and 6.15. C1's result changed |
+| "[PENDING: Step 2 / Step 3 results]" | 6.16, 6.17 and 6.18 |
+| "OWLv2 doesn't match overhead objects to the words" | Mostly not the cause (6.17). Say "gives a low final score" |
+| "[PENDING: conclusion]" | Section 10 |
 
-### 0.3 Still to be done (PLANNED)
-
-| Step | What | Status |
-|---|---|---|
-| **0** | The corrections in 0.2 | **Done** |
-| **2** | Better wording: satellite, aerial and drone prompts, synonyms and averages, in the detectors | Planned |
-| **3** | Better text matching: learned class vectors and a small adapter for OWLv2, with the main model frozen, 3 seeds | Planned |
-| **5** | Final results, figures and conclusion | Planned |
-| 1 (zooming in) and 4 (viewing angle, UAVDT) | Not planned for this project; write them as **future work** | Future work |
-
-Details are in Section 10.
-
-### 0.4 Do not write
+### 0.3 Do not write
 
 - "10 vs 79" for xView cars without the 8 px result (33 vs 70).
-- "2–10 times worse" for detectors. Use the AP50 table, or "drone AP50 is 1.3–8.1 times the overhead value for OWLv2 and 3.0–28.1 times for Grounding DINO".
-- "28,000 objects" (there are 20,209 different boxes over two tasks), or any C1 number from before 30 November.
+- "2–10 times worse" for detectors. Use the AP50 tables.
+- "28,000 objects" (20,209 different boxes over two tasks), or any C1 number from before 30 November.
 - "Blur explains nothing" or "a third to a half of the gap remains".
-- "The remaining gap must be viewing angle or scene context".
-- "Altitude causes the drift".
+- "The remaining gap must be viewing angle or scene context", or "altitude causes the drift".
 - "Satellite training explains RemoteCLIP's lower drift", or "its advantage appears only on datasets it trained on".
-- "Detectors fail overhead because objects are too small in the model's input". For OWLv2 they are not (Section 6.11).
-- "xView cars" without saying that only large boxes were kept (Section 9).
+- "Detectors fail overhead because objects are too small in the model's input". For OWLv2 they are not (6.11).
+- "We closed the gap" or "the adapter beats drone performance". It is trained on overhead labels and lowers drone AP50 (6.18).
+- "xView cars" without saying that only large boxes were kept at 16 px (Section 9).
 
 ---
 
@@ -114,10 +102,11 @@ That ability rests on one assumption: the model's internal idea of "car" stays t
 **What we added after the paper (November):**
 
 5. The qualitative findings held when re-tested with up to 5,000 crops per category instead of 300, and in at least 19 of 20 repeated samples.
-6. Real open-vocabulary detectors (OWLv2, Grounding DINO) score lower overhead in all six categories. OWLv2 usually has a well-placed candidate box for an overhead object, but often gives it too low a final score.
+6. Real open-vocabulary detectors (OWLv2, Grounding DINO) score lower overhead in all six categories. OWLv2 usually has a well-placed candidate box for an overhead object, but often gives it too low a final score, mostly in the part of the score that does not use the words.
 7. Two results limit what can be blamed on the platform:
    - For CLIP and RemoteCLIP, DOTA-vs-VisDrone drift is no bigger than the drift between two overhead datasets.
    - In the xView comparisons, much of the drift goes away when drone crops are shrunk to overhead size.
+8. Two attempts to improve overhead detection: everyday wording helps where the dataset's labels are unusual phrases, on both platforms; a small adapter trained on overhead images raises DOTA AP50 from 42 to 63, but lowers drone AP50, so it only suits images known to be overhead.
 
 ---
 
@@ -487,7 +476,16 @@ We also read the RemoteCLIP paper's dataset table and found that its training da
 
 ### Step 17: Checking our own work (30 Nov)
 
-Before writing the report we re-checked the November statements against the result files. Several were wrong or went further than the data. They are listed in Section 8 (rows 11–19) and corrected (Section 0.2).
+Before writing the report we re-checked the November statements against the result files. Several were wrong or went further than the data. They are listed in Section 8 (rows 11–20) and corrected.
+
+### Step 18: Trying to improve overhead detection (30 Nov – 1 Dec)
+
+Our mentor asked how we would make overhead detection better. We tried two things, choosing every setting on development images that are not in the test sets:
+
+- **Better wording (Step 2 of the plan):** 20 wordings for OWLv2 and 6 for Grounding DINO, with no training.
+- **A small trained adapter (Step 3):** OWLv2 stays frozen; only a small head is trained on overhead images with labels, with 3 random seeds. A control was trained on drone images.
+
+We also took OWLv2's score apart to see which part is low on overhead objects. Zooming in and viewing angle (UAVDT) were left as future work.
 
 ---
 
@@ -824,6 +822,68 @@ Shrinking alone closes 48% [44, 51] of the balanced-accuracy gap for CLIP B/32, 
 
 **What it does not show:** that the remaining cause lies outside the crop. Viewing angle is visible *inside* the crop, and sensor, location and labelling differences also remain. Donor crops were not resampled.
 
+### 6.16 Does better wording help the detectors? Yes, with everyday words, where the labels are unusual. (READY)
+
+**How:** wordings were chosen on development images (other DOTA scenes, xView train chips, VisDrone training images), then scored on the test images with paired 95% intervals.
+
+**What worked:** "small vehicle" and "large vehicle" are not words people normally write in captions. Letting the detector also match *car* (for small vehicle), and *truck* or *bus* (for large vehicle), helped a lot. OWLv2's best wording also drops "a photo of a".
+
+| Mean AP50, DOTA–VisDrone | Overhead | Drone | Gap (drone − overhead) changes by |
+|---|---|---|---|
+| OWLv2 | 30.0 → **41.7** (+11.7 [9.7, 13.4]) | 42.9 → 53.7 (+10.8 [10.2, 11.4]) | −0.9 [−2.8, +1.2] |
+| Grounding DINO | 9.9 → **23.5** (+13.6 [10.6, 16.5]) | 39.4 → 48.3 (+9.0 [8.1, 9.7]) | −4.6 [−7.6, −1.6] |
+
+- **It lifts both platforms.** The gap does not clearly shrink for OWLv2; it shrinks by 4.6 points for Grounding DINO.
+- **xView task: no gain in the mean.** OWLv2 changes by +0.2 [−0.2, +0.6] (car +2.9, truck −1.3, building −1.7). Grounding DINO's best wording was the original one. Those labels are already everyday words.
+- **Satellite, aerial and drone wordings were worse than plain words on development images** (for example, Grounding DINO on DOTA 5.5 → 1.3 with "satellite image of"). This is the opposite of RemoteCLIP on crops (6.10).
+- **So the earlier DOTA–VisDrone AP50 values (6.11) are understated** on both platforms, because they used the dataset's awkward labels.
+
+The OWLv2 scores here keep very low-scoring detections (0.001 instead of 0.05), so the starting values differ slightly from 6.11.
+
+### 6.17 Why does OWLv2 score overhead boxes low? Mostly the part that doesn't use the words. (READY)
+
+OWLv2's score is built as: (match with the words + **shift**) × **scale**. The shift and scale are set for each box from the image alone, like a "how sure am I that something is here" setting. For the best-overlapping box of each true object on development images, we swapped in the drone side's typical value for one part at a time:
+
+| Score at the medians | Overhead | + drone's text match | + drone's shift and scale | Drone |
+|---|---|---|---|---|
+| small-vehicle | 0.07 | 0.08 | **0.17** | 0.18 |
+| large-vehicle | 0.03 | 0.06 | 0.08 | 0.16 |
+| car | 0.07 | 0.08 | **0.23** | 0.25 |
+| bus | 0.07 | 0.13 | 0.15 | 0.23 |
+| truck | 0.05 | 0.05 | **0.15** | 0.15 |
+
+- For **small-vehicle, car and truck**, the text match is nearly the same on both platforms. The shift and scale account for nearly all of the drop.
+- For **large-vehicle and bus**, both parts matter.
+- Building has no drone development set, so it isn't in the table.
+
+- **The match is not equal in every sense.** The median match with the object's *own* word is nearly equal (car 0.279 vs 0.286), but its lead over the other words is smaller overhead (car 0.035 vs 0.094; truck 0.003 vs 0.025). That lead affects naming more than the score.
+
+**Plain words:** the overhead car's match with "car" is about as strong as the drone car's, but OWLv2 is much less sure that anything is there. This corrects our earlier explanation that it "doesn't match overhead objects to the words".
+
+**Limits:** medians only, no intervals, development images, OWLv2 only. It says nothing about why the shift and scale are lower (size, detail, viewpoint or training data).
+
+### 6.18 Does a small trained adapter help? Yes overhead, but it hurts drone images. (READY)
+
+**What we trained:** OWLv2 is frozen. On top, a small head learns new class vectors and a small correction, including of the shift. It uses labelled overhead images: 404 DOTA scenes (2,018 tiles) and 2,500 xView train chips, none of them in the test sets. **It uses labels, so it is not zero-shot.**
+
+| Mean AP50 on the test images (OWLv2, NMS 0.5) | Overhead | Drone |
+|---|---|---|
+| **DOTA–VisDrone:** "a photo of a ..." | 30.7 [26.3, 36.4] | 43.1 [42.1, 44.3] |
+| better wording (6.16) | 42.3 [37.2, 48.2] | 53.7 [52.6, 54.9] |
+| **adapter trained on overhead** | **63.3 [57.1, 68.6]** | 27.1 [26.0, 28.3] |
+| **xView task:** "a photo of a ..." | 12.6 [11.7, 13.7] | 51.0 [49.3, 52.6] |
+| better wording | 13.3 [12.3, 14.5] | 51.4 [49.8, 53.2] |
+| **adapter trained on overhead** | **20.7 [19.3, 22.4]** | 11.4 [10.5, 12.5] |
+
+- **DOTA:** +20.9 points [13.3, 27.5] over better wording. Small-vehicle 52 → 69, large-vehicle 32 → 58. It holds at an 8 px minimum (+19.8 [13.2, 26.1]).
+- **xView:** +7.5 points [5.8, 9.1] over better wording: bus 7.6 → 23.1, truck 7.0 → 12.3, building 25.3 → 34.5. Car does not change (13.3 → 13.0).
+- **xView cars at 8 px get worse:** 36.4 → 20.9. The head was trained with cars under 16 px ignored, which probably taught it to ignore small cars. At 8 px the overall gain is +2.3 [1.1, 3.5].
+- **Drone images get much worse** (43 → 27 and 51 → 11). The head suits overhead images only, so you must know the image is overhead before using it.
+- **A control trained on drone images gives no similar gain on drone images.** The drone-trained adapter raises DOTA–VisDrone drone AP50 by 5.7 points over plain text, but stays 4.9 below better wording, and it lowers the xView-task drone AP50.
+- **Seeds agree** within about 1 point.
+
+**Limits:** OWLv2 only. The best settings were at the edge of what we tried (longest training, highest learning rate), so it may be under-tuned. xView train and test chips may come from the same places; DOTA has a clean scene split, so the DOTA result is the stronger one. VisDrone training and test images share file-name groups.
+
 ---
 
 ## 7. What we can and cannot claim
@@ -845,14 +905,16 @@ Shrinking alone closes 48% [44, 51] of the balanced-accuracy gap for CLIP B/32, 
 | Objects get lost when regions are named | **Not tested** | **Supported on xView** with our SAM pipeline; mixed on DOTA |
 | Text alignment goes with detection, object by object | **Not tested** | **Supported on drone images; mixed overhead** (3 of 8 cases). It does not account for the overhead penalty (6.13) |
 | Blur or overhead colours explain the remaining gap | **Not tested** | **Not supported**: 0 to 4 points (6.15). Blur untested for cars and trucks |
-| Better wording or an adapter improves overhead detection | **Not tested** | **PLANNED** (Steps 2 and 3) |
+| Better wording improves overhead detection | **Not tested** | **Supported** for DOTA (both detectors), on drone images too; no gain on xView (6.16) |
+| A small trained adapter improves overhead detection | **Not tested** | **Supported** on DOTA (+20.9 points over better wording); partly on xView (cars at 8 px get worse). It harms drone images (6.18) |
+| OWLv2's low overhead score comes from a weak match with the words | Suggested in our earlier notes | **Mostly not**: for small-vehicle, car and truck it is the word-independent shift and scale (6.17) |
 
 **Words to avoid:**
 - "Detection accuracy" for the classification results. Say "ground-truth crop classification". Detection results use AP50.
 - "Drift causes errors". Say "drift accompanies errors".
 - "Altitude drift" or "platform drift" as a proven cause. Say "cross-domain drift" or "associated with the change of domain".
 - "Full dataset" for the larger sample. Say "up to 5,000 crops per category and domain, drawn from the full datasets".
-- Everything in Section 0.4.
+- Everything in Section 0.3.
 
 ---
 
@@ -881,6 +943,7 @@ These are worth presenting openly. Catching your own mistakes before reporting i
 | 17 | "RemoteCLIP does better because it was asked with a satellite prompt" | The bare word gives the same gain | Corrected | Corrected here |
 | 18 | "Overhead objects are too small for the detector" | Measuring size in OWLv2's input: 32 px overhead vs 20 px drone | Withdrawn; lack of real detail is an untested possibility | Corrected here |
 | 19 | "10 vs 79" for xView cars came partly from keeping only 3.9% of them (16 px minimum) | Re-scoring at 8 px | Both sizes reported: 33 vs 70 at 8 px (OWLv2) | The headline gap shrinks |
+| 20 | "OWLv2 scores overhead boxes low because it doesn't match them to the words" | Taking the score apart (6.17) | Mostly the word-independent part | Corrected; OWLv2's match with the object's own word is nearly the same for small-vehicle, car and truck |
 
 ---
 
@@ -898,9 +961,9 @@ These are worth presenting openly. Catching your own mistakes before reporting i
 | **Fine-tuned model's test images.** Split by image; 1,284 of 1,294 test images share a file-name group with training images | Stated | Open: its drone results may be optimistic |
 | **RemoteCLIP's training data** includes DOTA and VisDrone, and iSAID, which uses DOTA images. Its paper does not say whether test images were left out | Documented from its Table I | Open: it may have seen some of our images |
 | RemoteCLIP and CLIP B/32 differ in size and patch size | CLIP ViT-L/14 added (6.14) | Partly addressed |
-| xView chips cannot be grouped by scene | Chips treated as independent; train and validation may overlap in location | Open; matters most for Step 3, so DOTA's scene split is the cleaner test there |
+| xView chips cannot be grouped by scene | Chips treated as independent; train and validation may overlap in location | Open; DOTA's scene split is the cleaner test for the adapter |
 | Six categories | Correlations are descriptive | Stated |
-| Detectors are small and zero-shot (OWLv2 B/16, Grounding DINO tiny) | 4 GB GPU | Stated |
+| Detectors are small (OWLv2 B/16, Grounding DINO tiny) | 4 GB GPU; the adapter (6.18) is the only trained part, on OWLv2 | Stated |
 | SAM pipeline used 120–300 images per set | Seeded subset | Stated |
 | DOTA crops are clumpy (paper: 68–119 images per class, up to 43 crops from one image) | Whole-image resampling; 308–399 images per class in the larger sample | Addressed |
 | Drone vehicles come from VisDrone and buildings from UAVid; the UAVid copy is 960×540, with boxes built from masks | Per-category reporting | Stated |
@@ -910,29 +973,33 @@ These are worth presenting openly. Catching your own mistakes before reporting i
 
 ---
 
-## 10. Where the project goes next
+## 10. Conclusion and future work
 
-The paper's own future-work list asked for other prompts, other encoders, repeated sampling and detection experiments. November did a first version of each. Matched multi-altitude data and broader categories remain.
+### 10.1 Conclusion (you may adapt this for the report)
 
-**Planned now, to finish the project:**
+We asked whether vision-language models place the same object category in the same part of their meaning space when it is seen from overhead and from a drone, and whether that goes with a loss of recognition.
 
-| Step | What we will do | How we judge it |
-|---|---|---|
-| **2. Better wording** | Try satellite, aerial and drone prompts, synonyms and averages in OWLv2 and Grounding DINO, with no training | AP50 overhead and drone, before and after |
-| **3. Better text matching** | Learn class vectors and a small adapter for OWLv2, with the main model frozen, on overhead training images; 3 seeds. It uses labels, so it is no longer zero-shot | AP50 on test scenes, with image-level intervals |
-| **5. Wind-up** | Final tables, figures, conclusion | |
+1. **The categories move.** Every qualitative claim of our paper held with up to 5,000 crops per category and domain and in at least 19 of 20 repeated samples.
+2. **What moves them is only partly the platform.** For CLIP B/32 and RemoteCLIP, DOTA–VisDrone drift is no larger than the drift between two overhead datasets. For xView, much of the drift goes away when drone crops are shrunk to overhead size. Sensor, location, labelling and viewing angle remain mixed together.
+3. **The loss appears in real detectors too.** OWLv2 and Grounding DINO score lower overhead in all six categories, though the size of the car gap depends strongly on the minimum box size.
+4. **For OWLv2, the low scores are mostly not about the words.** A suitable box usually exists, and for small vehicles, cars and trucks its match with its own word is almost as strong as on drone images. What drops is a word-independent part of the score. Drift size is not a reliable predictor of detection loss.
+5. **Overhead detection can be improved.**
+   - Everyday wording raises DOTA–VisDrone AP50 by about 12–14 points overhead, at no cost, but helps drone images about as much.
+   - A small adapter trained on overhead images raises DOTA AP50 from 42 to 63 and part of xView, but harms drone images. It is useful when the image type is known.
 
-**Rules:**
-- Settings are chosen on development images only: DOTA's other 504 scenes with vehicles (the 80 test scenes are excluded) and xView train.
-- Test sets are scored once settings are fixed. They are not completely untouched, because we have already seen their baseline scores.
-- The same method is also tested on drone images, to see whether it narrows the gap or lifts both sides.
-- Failures are reported too.
+**In one sentence:** the category drift we measured is real, but it does not by itself explain the overhead–drone gap. In our tests object size and detail go with much of the crop gap, and for OWLv2 a word-independent part of the score goes with much of the detection gap. A small adapter clearly raises overhead detection on DOTA, but it is specific to overhead images.
 
-**What each outcome would mean:**
-- **Step 3 clearly helps overhead:** matching regions to words is part of the failure, and a small adapter recovers a measured amount.
-- **It barely helps:** adjusting the text match is not enough; missing image detail or weak visual features become more likely.
+### 10.2 What we did not do
 
-**Future work (not in this project):** zooming into image tiles; viewing angle and altitude with UAVDT; larger detectors; fine-tuned models for P2 and P3; measures of cloud shape.
+- Zooming into image tiles.
+- Viewing angle and altitude (UAVDT or other same-scene data).
+- Larger detectors, or a trained Grounding DINO.
+- A crop-level analysis of small (8–16 px) xView cars, and an adapter trained with an 8 px minimum.
+- One adapter that works on both platforms.
+
+### 10.3 Future work
+
+Zooming and slicing; viewing angle and altitude; an adapter trained on both domains or chosen per image; a minimum box size matched to each dataset; a remote-sensing model not trained on our datasets; measures of cloud shape.
 
 ---
 
@@ -951,13 +1018,19 @@ Not necessarily. Part of its lower drift is tighter clustering. In the paper, af
 The paper didn't; it tested ground-truth crop classification. Since then we have run OWLv2, Grounding DINO, and SAM regions named by CLIP or RemoteCLIP. OWLv2 and Grounding DINO score lower overhead in all six categories.
 
 **"Why do models fail on overhead images?"**
-We know part of it. OWLv2 usually has a well-placed candidate box but scores it too low against the words. On xView, our SAM pipeline outlines a similar share of objects but loses most at naming. In the crop tests, much of the xView drift, and between a quarter and a half of the accuracy gap, goes with smaller, less detailed objects. We have not isolated the rest: sensor, location, labelling and viewing angle all change together.
+We know part of it. OWLv2 usually has a well-placed candidate box but gives it a low final score. For small vehicles, cars and trucks that is mostly a part of the score that doesn't use the words, not a weak match with the words (6.17). On xView, our SAM pipeline outlines a similar share of objects but loses most at naming. In the crop tests, much of the xView drift, and between a quarter and a half of the accuracy gap, goes with smaller, less detailed objects. We have not isolated the rest: sensor, location, labelling and viewing angle all change together.
 
-**"How will you improve it?"**
-First better wording in the detectors, then a small trained adapter for text matching, judged on held-out scenes. Zooming in and a viewing-angle study are future work.
+**"How did you try to improve it, and did it work?"**
+Two ways. Everyday wording (for example "car" instead of "small vehicle") raised DOTA–VisDrone AP50 by about 12–14 points overhead, and about as much on drone images. A small adapter trained on overhead images raised DOTA from 42 to 63, but lowered drone AP50, so it only suits images known to be overhead. Zooming in and viewing angle are future work.
+
+**"Isn't the adapter just trained on the test data?"**
+No. It was trained on DOTA scenes and xView train chips outside the test sets, and its settings were chosen on separate development images. DOTA's split is by scene; xView chips can't be separated by scene, so some locations may overlap.
+
+**"Why does the adapter hurt drone images?"**
+We have not isolated it. It was fitted to overhead images, including a correction to OWLv2's word-independent score, which is what differs between the platforms (6.17). We would train one for both domains, or pick by image type, next.
 
 **"Can you say altitude causes the drift?"**
-No, and the paper doesn't claim it. The datasets differ in sensor, resolution, location and labelling as well. For CLIP B/32 and RemoteCLIP, DOTA–VisDrone drift is no larger than DOTA–xView drift, and both of those are overhead.
+No. We did not test it, and the paper doesn't claim it. The datasets differ in sensor, resolution, location and labelling as well. For CLIP B/32 and RemoteCLIP, DOTA–VisDrone drift is no larger than DOTA–xView drift, and both of those are overhead.
 
 **"Your paper used only 300 crops. Would more change the answer?"**
 Not the conclusions. With up to 5,000 crops per category and in 20 repeats of the 300-crop design, every qualitative claim we re-tested held. Some drift values moved, mostly by 9–15%.
@@ -1020,6 +1093,9 @@ Crops from the same image share lighting, camera and scene, so they aren't indep
 | Object-level margin vs detection (C1) | `object_level.py` → `results/detection/object_level.md`, `object_table.csv.gz` |
 | CLIP ViT-L/14 comparison (C2) | `encode_full_scale.py --model clip_l14`, `same_backbone.py` → `results/full_scale/same_backbone.md` |
 | Detection re-scored at an 8 px minimum | `rescore_min_size.py` → `results/detection/min_size_rescore.md` |
+| Better wording (Step 2) | `prompt_search.py` → `results/detection/step2_prompts.md` |
+| Score parts and trained adapter (Step 3) | `adapter_owl.py`, `src/adapt_data.py`, `src/owl_open.py` → `results/detection/step3_*.md` |
+| Step 0, 2 and 3 figures | `scripts/plots/make_improvement_figures.py` → `results/figures_2026-12/` |
 | Blur / colour control with placebo (C3) | `controls_quality.py` → `results/full_scale/controls_quality.md` |
 | Environment | `environment.yml`, `requirements.txt` (conda env `hf`, Python 3.9) |
 
@@ -1048,6 +1124,7 @@ Large files are not in git: `data/`, `embeddings/` and `models/`.
 | 25–26 Nov | Detection benchmark; OWLv2 and Grounding DINO; found-vs-named analysis; SAM + CLIP/RemoteCLIP detector; drift in OWLv2's space |
 | 26 Nov | Object-level margin test (C1); CLIP ViT-L/14 same-backbone control (C2); blur / colour control with placebo (C3); RemoteCLIP training-data overlap documented |
 | 30 Nov | November statements re-checked against the result files; errors corrected; C1 re-run, C3 intervals and 8 px re-scoring (Step 0) |
+| 30 Nov – 1 Dec | Better wording (Step 2); score parts and trained adapter (Step 3); write-up, figures and conclusion (Step 5) |
 
 ---
 
@@ -1076,11 +1153,9 @@ Do not use README.md or NEW_EXPERIMENTS_2026-11.md as sources; this file is the 
 If the sources disagree or something is missing, stop and ask me. Never fill a gap yourself.
 
 READ FIRST
-Section 0 of PROJECT_EXPLAINED.md. Follow its labels:
-- READY: you may write it, with its limits stated.
-- PLANNED: describe it as planned work in the future tense and write
-  [PENDING: Step 2 results] or [PENDING: Step 3 results].
-Never write anything listed in Section 0.4.
+Section 0 of PROJECT_EXPLAINED.md. Everything listed in 0.1 is ready: write it, with
+its limits stated. Never write anything listed in Section 0.3. Anything not in the
+sources is future work or must be marked [CHECK WITH TEAM].
 
 RULES
 1. Copy numbers exactly. After each number, add its source in brackets, for example
@@ -1099,8 +1174,8 @@ RULES
    cars at both 16 px and 8 px; platform changes together with
    dataset; correlations use few categories; RemoteCLIP trained on DOTA and VisDrone;
    the fine-tuned model's test images share file-name groups with its training images.
-7. Do not write the abstract's final claim or the conclusion yet. Leave
-   [PENDING: conclusion after Steps 2, 3 and 5].
+7. Base the conclusion on Section 10.1. Do not make it stronger: no "closed the gap",
+   no cause that we did not test.
 8. Write in clear, formal academic English. Explain each technical term once.
    Use our own explanations; do not copy sentences from other papers.
 
@@ -1113,17 +1188,17 @@ SUGGESTED CHAPTERS
 6. Results I: the submitted paper
 7. Results II: larger samples, baseline, shrinking and prompt tests
 8. Results III: detection
-9. Improvement experiments [PENDING: Steps 2 and 3]
+9. Improvement experiments (6.16 wording, 6.17 score parts, 6.18 adapter)
 10. Limitations, mistakes found and corrected
-11. Conclusion and future work [PENDING]
+11. Conclusion and future work (Section 10)
 
 BEFORE WRITING
-Tell me in at most 10 lines: what you will cover, which READY results you will use,
-what will be marked PENDING, and anything you need from me. Wait for my reply.
+Tell me in at most 10 lines: what you will cover, which results you will use,
+and anything you need from me. Wait for my reply.
 
 AFTER WRITING
-List (a) every number used with its source, (b) every [PENDING] and
+List (a) every number used with its source, (b) every [CHECK WITH TEAM] and
 [CITATION NEEDED] mark, (c) anything you were unsure about.
 ```
 
-**Suggested split of work now:** chapters 1–6 can be written in full; 7, 8 and 10 from the READY items; 9 and 11 as outlines only.
+**All chapters can now be written in full.**

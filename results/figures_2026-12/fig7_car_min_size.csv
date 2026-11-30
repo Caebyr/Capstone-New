@@ -1,0 +1,9 @@
+set,detector,min_px,AP50
+Overhead (xView),owlv2,16,10.3
+Overhead (xView),owlv2,8,32.7
+Overhead (xView),gdino,16,5.7
+Overhead (xView),gdino,8,24.1
+UAV (VisDrone),owlv2,16,78.5
+UAV (VisDrone),owlv2,8,70.4
+UAV (VisDrone),gdino,16,75.5
+UAV (VisDrone),gdino,8,68.6
