@@ -6,6 +6,7 @@ Step 3: can better text matching recover overhead detections? OWLv2 stays frozen
   python adapter_owl.py train        # GPU (tiny): pick settings on development images, then 3 seeds
   python adapter_owl.py test         # GPU: benchmark sets, baselines and trained heads in one pass
   python adapter_owl.py report       # CPU
+  python adapter_owl.py min8         # CPU: overhead sets again with an 8 px minimum box size
 
 Heads, started from OWLv2's text queries ("a photo of a {}"); logit = (e . q + shift) * scale in OWLv2:
   vec      K class vectors q, one bias and one temperature per class
@@ -344,6 +345,35 @@ def cmd_report():
     log("report written")
 
 
+def cmd_min8():
+    """The stored test detections re-scored with an 8 px minimum box size (ground truth from rescore_min_size.py). Overhead sets only."""
+    rng, res = np.random.default_rng(SEED + 1), {}
+    L = ["# Step 3 at an 8 px minimum box size (overhead sets)", "", "The heads were trained with a 16 px minimum. AP50 in % [95% paired image-bootstrap interval]; adapter = mean of 3 seeds.", "",
+         "| Task | class | boxes | text, NMS 0.5 | Step 2 wording, NMS 0.5 | adapter, trained on overhead | adapter minus wording |", "|---|---|---|---|---|---|---|"]
+    for task, cls in TASKS.items():
+        s = TEST[(task, "overhead")][0]
+        gt = json.load(open(f"data/processed/detection/gt_min8/{s}.json"))
+        names = ["text-nms0.5", "wording-nms0.5"] + [f"adapter-overhead-seed{k}" for k in SEEDS]
+        tabs = {n: match_table(gt, unpack([np.load(dpath(s, n))])) for n in names}
+        bs = boot_ap50(tabs, rng, N_BOOT)
+        v = {n: {c: ap50(tabs[n][c]) for c in cls} for n in names}
+        for d in (v, bs):
+            d["adapter"] = {c: np.mean([d[f"adapter-overhead-seed{k}"][c] for k in SEEDS], 0) for c in cls}
+            for n in ("text-nms0.5", "wording-nms0.5", "adapter"):
+                d[n]["mean"] = np.mean([d[n][c] for c in cls], 0)
+        g = lambda x, i, sg="": f"{100 * x:{sg}.1f} [{100 * i[0]:{sg}.1f}, {100 * i[1]:{sg}.1f}]"
+        for c in cls + ["mean"]:
+            n_gt = int(sum(tabs["text-nms0.5"][k]["npos"].sum() for k in (cls if c == "mean" else [c])))
+            e = {n: {"AP50": float(v[n][c]), "ci": ci95(bs[n][c])} for n in ("text-nms0.5", "wording-nms0.5", "adapter")}
+            e["diff"], e["diff_ci"], e["n_gt"] = e["adapter"]["AP50"] - e["wording-nms0.5"]["AP50"], ci95(bs["adapter"][c] - bs["wording-nms0.5"][c]), n_gt
+            res[f"{task}|{c}"] = e
+            L.append(f"| {task} | {c} | {n_gt:,} | " + " | ".join(g(e[n]["AP50"], e[n]["ci"]) for n in ("text-nms0.5", "wording-nms0.5", "adapter")) + f" | {g(e['diff'], e['diff_ci'], '+')} |")
+    with open(f"{OUT}/step3_min8.json", "w") as f:
+        json.dump(res, f, indent=1)
+    with open(f"{OUT}/step3_min8.md", "w", encoding="utf-8") as f:
+        f.write("\n".join(L) + "\n")
+
+
 def cmd_diag():
     """Best patch of every development GT box: text cosine, margin, shift, scale, score; and the share of images' top negatives above it."""
     res, L = {}, ["# What makes OWLv2's score low on overhead objects? (development images)", "",
@@ -398,5 +428,5 @@ def cmd_diag():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["features", "diag", "train", "test", "report"])
+    ap.add_argument("cmd", choices=["features", "diag", "train", "test", "report", "min8"])
     globals()["cmd_" + ap.parse_args().cmd]()
