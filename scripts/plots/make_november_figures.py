@@ -73,7 +73,7 @@ def fig1():
     axes[0].set_ylabel("AP50 (%)")
     axes[0].set_ylim(0, 88)
     fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, loc="upper right", ncol=2, bbox_to_anchor=(0.99, 1.0))
-    fig.suptitle("Zero-shot detection is 2-10x worse on overhead images", x=0.01, ha="left", fontsize=12, fontweight="bold")
+    fig.suptitle("Zero-shot AP50 is lower on overhead images", x=0.01, ha="left", fontsize=12, fontweight="bold")
     save(fig, "fig1_detection_ap50", rows, ["detector", "category", "AP50_overhead", "AP50_uav"])
 
 
@@ -97,7 +97,7 @@ def fig2():
     h, l = ax.get_legend_handles_labels()
     order = [l.index(name[k]) for k in ("L2", "L1", "L0")]
     ax.legend([h[k] for k in order], [l[k] for k in order], frameon=False, loc="upper right")
-    ax.set_title("xView-vs-UAV drift is 2.5-5x the same-platform level; DOTA-vs-VisDrone is not", loc="left", fontsize=11, fontweight="bold")
+    ax.set_title("xView-vs-UAV drift exceeds the same-platform levels; DOTA-vs-VisDrone does not", loc="left", fontsize=11, fontweight="bold")
     save(fig, "fig2_same_domain_baseline", rows[::-1], ["level", "comparison", "category", "cos", "ci_lo", "ci_hi"])
 
 
@@ -123,7 +123,7 @@ def fig3():
         ax.set_xlim(0, None)
         style(ax, "x")
     fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, loc="lower center", ncol=2, fontsize=9, bbox_to_anchor=(0.5, -0.1))
-    fig.suptitle("Matching object size removes about two-thirds of the xView-vs-UAV drift", x=0.01, ha="left", fontsize=12, fontweight="bold")
+    fig.suptitle("Shrinking UAV crops to overhead size lowers the xView-vs-UAV drift", x=0.01, ha="left", fontsize=12, fontweight="bold")
     save(fig, "fig3_resolution_control", rows, ["model", "category", "cos_original", "cos_shrunk"])
 
 
@@ -147,7 +147,7 @@ def fig4():
     ax.set_ylim(0, 75)
     style(ax)
     ax.legend(frameon=False, loc="upper left", fontsize=8.5, ncol=1)
-    ax.set_title("SAM finds the regions everywhere; naming discards them overhead", loc="left", fontsize=11, fontweight="bold")
+    ax.set_title("SAM covers a similar share in every set; on xView few objects survive naming", loc="left", fontsize=11, fontweight="bold")
     save(fig, "fig4_sam_found_vs_proposed", [[s, round(a, 1), round(b, 1), round(c, 1)] for (s, _), a, b, c in zip(sets, rec, fc, fr)],
          ["set", "proposal_recall", "found_sam_clip", "found_sam_remoteclip"])
 

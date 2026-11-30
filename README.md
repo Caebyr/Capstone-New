@@ -8,7 +8,7 @@ We measure how far a category's embedding centroid moves between overhead imager
 - **New to the project?** Read [PROJECT_EXPLAINED.md](PROJECT_EXPLAINED.md), a plain-English account of every concept, step, result and mistake fixed.
 - **The paper:** [docs/paper/RAIT_paper_submitted.pdf](docs/paper/RAIT_paper_submitted.pdf), submitted to RAIT 2027 and under review.
 
-## Status (26 Nov 2026)
+## Status (30 Nov 2026)
 
 **In the paper** (300 ground-truth crops per category and domain, seed 42):
 - Drift for six categories in three comparisons: P1 DOTA–VisDrone (small and large vehicle, three encoders), P2 xView–VisDrone (car, bus, truck) and P3 xView–UAVid (building).
@@ -17,7 +17,7 @@ We measure how far a category's embedding centroid moves between overhead imager
 - A crop manifest that links every cached embedding to its source image and box.
 
 **Added in November** (details: [results/NEW_EXPERIMENTS_2026-11.md](results/NEW_EXPERIMENTS_2026-11.md)):
-- The paper's claims re-tested on the full datasets (up to 5,000 crops per category and domain) and over 20 seeds. All hold.
+- The paper's qualitative claims re-tested with up to 5,000 crops per category and domain, and over 20 seeds. All hold in at least 19 of 20.
 - A same-domain baseline, a resolution-matching control and five prompt templates.
 - Zero-shot detection on a five-set overhead/UAV benchmark, with COCO AP and found-vs-named diagnostics:
   - OWLv2;
@@ -25,12 +25,13 @@ We measure how far a category's embedding centroid moves between overhead imager
   - SAM proposals named by CLIP / RemoteCLIP.
 - Drift measured inside OWLv2's embedding space, linked to per-category detection loss.
 - Follow-up controls:
-  - an object-level test of text margin vs detection, with size held fixed (28,000 objects);
+  - an object-level test of text margin vs detection, per task, with size held fixed;
   - a same-backbone encoder (OpenAI CLIP ViT-L/14);
-  - a blur / colour control with a placebo.
+  - a blur / colour control with a placebo and intervals;
+  - detector scores at an 8 px minimum box size as well as 16 px (the xView car gap depends on it).
 - Limitations are listed as threats to validity in `PROJECT_EXPLAINED.md` §9.
 
-**Next** (see `PROJECT_EXPLAINED.md` §10): viewing angle and altitude within one dataset (UAVDT), and adaptation aimed at the text margin.
+**In progress** (see `PROJECT_EXPLAINED.md` §0 and §10): better wording in the detectors, and a small trained adapter for OWLv2. Zooming and viewing angle (UAVDT) are future work.
 
 ## Repository layout
 
@@ -46,6 +47,8 @@ src/
   full_scale.py     full box pools (same filters as dataset.py), local xView parquet reader, seeded sampling
   detection_data.py COCO-format detection benchmark (DOTA tiles, VisDrone held-out, xView val, UAVid)
   detection_eval.py pycocotools scoring, class-agnostic AP, found-vs-named diagnostics (+ self-test)
+  ap_bootstrap.py   AP50 with paired image-bootstrap intervals
+  adapt_data.py, owl_open.py   development / training images and OWLv2 internals for the improvement steps
 
 run_remoteclip_vs_clip.py   P1 embeddings + drift (CLIP, RemoteCLIP)           -> embeddings/remoteclip_vs_clip, results/remoteclip_vs_clip
 run_xview_vs_visdrone.py    P2 embeddings + drift (car, bus, truck)            -> embeddings/xview_vs_visdrone, results/xview_vs_visdrone
@@ -71,6 +74,7 @@ drift_detection_link.py     B5 drift in OWLv2's space; drift vs detection loss  
 object_level.py             C1 per-object text margin vs detection, size held fixed -> results/detection
 same_backbone.py            C2 CLIP ViT-L/14 vs RemoteCLIP (encode: encode_full_scale.py --model clip_l14) -> results/full_scale
 controls_quality.py         C3 blur / colour matched UAV crops, UAV-donor placebo -> results/full_scale
+rescore_min_size.py         detector scores at 16 px and 8 px minimum box size  -> results/detection
 scripts/plots/              mid-semester plots (yardstick, drift ratio, PCA/t-SNE, % of CLIP)
 
 notebooks/

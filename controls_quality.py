@@ -20,8 +20,8 @@ Variants of each UAV crop, applied after A5's shrink to the donor's size:
   S+Cu     placebo for C: the same colour transfer, but from a random other UAV crop of the same category
            (if only overhead donors move the crop toward the overhead centroid, C is specific, not generic damage)
 For each variant: cosine drift and ratio overhead vs UAV-variant, zero-shot accuracy, balanced accuracy and
-margin, CLIP B/32, RemoteCLIP L/14 and CLIP L/14 (C2). Whatever gap survives S+B+C is not explained by object
-size, sharpness or colour statistics of the crop.
+margin, CLIP B/32, RemoteCLIP L/14 and CLIP L/14 (C2). A gap that survives these edits can still come from the crop
+(viewing angle is visible in it) as well as from sensor, place or labels; this control does not say which.
 """
 import argparse
 import csv
@@ -36,12 +36,12 @@ from PIL import Image, ImageFilter
 
 from drift_full_scale import TASKS, build, load_cache
 from src.full_scale import iter_xview
-from src.stats import drift
+from src.stats import ci, cluster_weights, drift
 
 OUT, EMB = "results/full_scale", "embeddings/full_scale"
 PLAN = f"{OUT}/controls_resample_plan.csv.gz"
 CAL_FILE = f"{OUT}/controls_quality_calibration.json"
-TASK, CAL, SEED = "P2+P3", 300, 20261202
+TASK, CAL, SEED, N_BOOT = "P2+P3", 300, 20261202, 1000
 SIGMAS = [0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
 VARIANTS = ["S+B", "S+C", "S+B+C", "S+Cu"]
 MODELS = ["clip", "remoteclip", "clip_l14"]
@@ -196,6 +196,43 @@ def block(F, labels, text, cats):
             "pred_share": {c: float(np.mean(pred == c)) for c in cats}}
 
 
+def boot_ci(V, ov, labels, img_u, text, cats, rng):
+    """Image-cluster bootstrap (N_BOOT). UAV images are drawn once per replicate and shared by every variant (paired);
+    overhead images are drawn independently. Colour / size donors are not resampled."""
+    from classify_crops import classify
+    oko = (classify(ov["feats"], text, cats)[1] == ov["labels"]).astype(float)
+    ok = {v: (classify(X, text, cats)[1] == labels).astype(float) for v, X in V.items()}
+    mo, mu = {c: ov["labels"] == c for c in cats}, {c: labels == c for c in cats}
+    bal = lambda k, w, m: float(np.mean([(w[m[c]] * k[m[c]]).sum() / w[m[c]].sum() for c in cats]))
+    acc = lambda k, w: float((w * k).sum() / w.sum())
+
+    def cos(wo, wu, v, c):
+        a, b = wo[mo[c]] @ ov["feats"][mo[c]], wu[mu[c]] @ V[v][mu[c]]
+        return float(1 - a @ b / np.linalg.norm(a) / np.linalg.norm(b))
+
+    S = {}
+    add = lambda k, x: S.setdefault(k, []).append(x)
+    for _ in range(N_BOOT):
+        wo, wu = cluster_weights(rng, ov["images"]), cluster_weights(rng, img_u)
+        for name, f, fo in (("bal", lambda v: bal(ok[v], wu, mu), bal(oko, wo, mo)), ("acc", lambda v: acc(ok[v], wu), acc(oko, wo))):
+            x = {v: f(v) for v in V}
+            gap = x["original"] - fo
+            for v in V:
+                add(f"{name}|{v}", 100 * x[v])
+                if v != "original":
+                    add(f"share_{name}|{v}", 100 * (x["original"] - x[v]) / gap)
+            if "S+Cu" in V:  # what overhead colours do beyond UAV-donor colours
+                add(f"specific_pp_{name}|S+C", 100 * (x["S+Cu"] - x["S+C"]))
+            add(f"blur_pp_{name}|S+B", 100 * (x["S"] - x["S+B"]))
+        for c in cats:
+            k = {v: cos(wo, wu, v, c) for v in V}
+            for v in V:
+                add(f"cos|{v}|{c}", k[v])
+            if "S+Cu" in V:
+                add(f"cos_C_minus_Cu|{c}", k["S+C"] - k["S+Cu"])
+    return {k: ci(v) for k, v in S.items()}
+
+
 def cmd_analyze():
     import same_backbone
     man, member, feats = same_backbone.feats_with_l14()
@@ -209,7 +246,9 @@ def cmd_analyze():
     labels = np.array([r["label"] for r in rows])
     a5_all = [r for r in csv.DictReader(gzip.open(PLAN, "rt", newline="", encoding="utf-8"))]
     a5_pos = [k for k, r in enumerate(a5_all) if r["task"] == TASK]
-    res = {"settings": {"task": TASK, "n_uav_per_cat": {c: int((labels == c).sum()) for c in cats}, "seed": SEED,
+    img_u = np.array([f"{man[r['box_id']]['dataset']}/{man[r['box_id']]['source_image']}" for r in rows])
+    rng = np.random.default_rng(SEED + 2)
+    res = {"settings": {"task": TASK, "n_boot": N_BOOT, "n_uav_per_cat": {c: int((labels == c).sum()) for c in cats}, "seed": SEED,
                         "sigma": {c: cal["categories"][c]["sigma"] for c in cats}}, "calibration": cal["categories"], "models": {}}
     for m in MODELS:
         F, index = feats[m]
@@ -231,6 +270,7 @@ def cmd_analyze():
                 mo, mu = ov["labels"] == c, labels == c
                 r["drift"][v][c] = drift(ov["feats"][mo], np.ones(mo.sum()), X[mu], np.ones(mu.sum()))
             r["classification"][v] = block(X, labels, text, cats)
+        r["ci"] = boot_ci(V, ov, labels, img_u, text, cats, rng)
         res["models"][m] = r
         log(f"{m}: " + ", ".join(f"{v} bal {100 * r['classification'][v]['bal']:.1f}" for v in V) + f"; overhead {100 * r['classification']['overhead']['bal']:.1f}")
     with open(f"{OUT}/controls_quality.json", "w") as f:
@@ -250,27 +290,26 @@ def write_md(R):
         k = R["calibration"][c]
         L.append(f"| {c} | {k['overhead_median_sharpness']:.3f} | {k['uav_original_median_sharpness']:.3f} | {k['uav_shrunk_by_sigma']['0.0']:.3f} | "
                  f"{k['sigma']} | {k['uav_shrunk_by_sigma'][str(k['sigma'])]:.3f} |")
+    L += ["", "sigma 0 means no blur was applied: shrunk UAV cars and trucks are already LESS sharp than overhead ones by this measure, and blur "
+          "cannot sharpen. So B tests blur for bus and building only. Brackets: 95% image-cluster bootstrap intervals; colour and size donors are "
+          f"not resampled ({R['settings']['n_boot']} reps). S+Cu is the placebo (colours of another UAV crop)."]
     for m, r in R["models"].items():
-        vs = list(r["drift"])
-        L += ["", f"## {NAMES[m]}", "", "Cosine drift, overhead vs UAV variant:", "", "| Category | " + " | ".join(vs) + " |", "|---|" + "---|" * len(vs)]
+        vs, C, I = list(r["drift"]), r["classification"], r["ci"]
+        g = lambda k, nd=1: f"[{I[k][0]:.{nd}f}, {I[k][1]:.{nd}f}]"
+        L += ["", f"## {NAMES[m]}", "", "Cosine drift, overhead vs UAV variant:", "", "| Category | " + " | ".join(vs) + " | S+C minus placebo |", "|---|" + "---|" * (len(vs) + 1)]
         for c in cats:
-            L.append(f"| {c} | " + " | ".join(f"{r['drift'][v][c]['cos']:.4f}" for v in vs) + " |")
-        L += ["", "Zero-shot classification on the UAV variant (overhead crops for reference):", "",
-              "| | overhead | " + " | ".join(vs) + " |", "|---|---|" + "---|" * len(vs)]
-        C = r["classification"]
-        L.append("| balanced accuracy | " + " | ".join(f"{100 * C[v]['bal']:.1f}%" for v in ["overhead"] + vs) + " |")
-        L.append("| accuracy | " + " | ".join(f"{100 * C[v]['acc']:.1f}%" for v in ["overhead"] + vs) + " |")
-        for c in cats:
-            L.append(f"| margin {c} | " + " | ".join(f"{C[v]['margin'][c]:+.4f}" for v in ["overhead"] + vs) + " |")
-        L.append("| share labelled 'building' | " + " | ".join(f"{100 * C[v]['pred_share']['building']:.0f}%" for v in ["overhead"] + vs) + " |")
-        gap0 = C["original"]["bal"] - C["overhead"]["bal"]
-        L += ["", "Share of the balanced-accuracy gap (UAV original − overhead) closed by each variant: "
-              + ", ".join(f"{v} {100 * (C['original']['bal'] - C[v]['bal']) / gap0:.0f}%" for v in vs if v != "original") + "."]
-        if "S+Cu" in vs:
-            sp = lambda v: 100 * (C["original"]["bal"] - C[v]["bal"]) / gap0
-            L += ["", f"Overhead-specific colour effect (S+C minus the UAV-donor placebo S+Cu): {sp('S+C') - sp('S+Cu'):+.0f} points of the gap; "
-                  "car drift " + f"{r['drift']['S+C']['car']['cos']:.4f} vs placebo {r['drift']['S+Cu']['car']['cos']:.4f}. "
-                  "Whatever the placebo also achieves is generic perturbation, not a move toward the overhead look."]
+            d = r["drift"]["S+C"][c]["cos"] - r["drift"]["S+Cu"][c]["cos"]
+            L.append(f"| {c} | " + " | ".join(f"{r['drift'][v][c]['cos']:.4f} {g(f'cos|{v}|{c}', 4)}" for v in vs) + f" | {d:+.4f} {g(f'cos_C_minus_Cu|{c}', 4)} |")
+        for name, lab in (("bal", "balanced accuracy"), ("acc", "plain accuracy")):
+            gap = C["original"][name] - C["overhead"][name]
+            L += ["", f"Zero-shot crop classification, {lab} (overhead crops: {100 * C['overhead'][name]:.1f}%):", "",
+                  "| | " + " | ".join(vs) + " |", "|---|" + "---|" * len(vs),
+                  f"| {lab} % | " + " | ".join(f"{100 * C[v][name]:.1f} {g(f'{name}|{v}')}" for v in vs) + " |",
+                  "| share of the gap closed % | " + " | ".join("-" if v == "original" else f"{100 * (C['original'][name] - C[v][name]) / gap:.0f} {g(f'share_{name}|{v}', 0)}" for v in vs) + " |", "",
+                  f"Overhead colours beyond the placebo (S+Cu minus S+C): {100 * (C['S+Cu'][name] - C['S+C'][name]):+.1f} points {g(f'specific_pp_{name}|S+C')}. "
+                  f"Blur beyond shrinking (S minus S+B): {100 * (C['S'][name] - C['S+B'][name]):+.1f} points {g(f'blur_pp_{name}|S+B')}."]
+        L += ["", "| | overhead | " + " | ".join(vs) + " |", "|---|---|" + "---|" * len(vs),
+              "| share labelled 'building' | " + " | ".join(f"{100 * C[v]['pred_share']['building']:.0f}%" for v in ["overhead"] + vs) + " |"]
     with open(f"{OUT}/controls_quality.md", "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
 

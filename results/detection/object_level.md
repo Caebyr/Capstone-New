@@ -1,95 +1,136 @@
-# Object-level test: does an object's text margin predict detection? (C1)
+# Object-level test: does an object's text margin go with being detected? (C1)
 
-Unit = one ground-truth object; 28,000 objects (the B5 sample: 400 seeded images per set). Margin = cos(own class text) − max cos(other class texts) for the object's crop, prompt "a photo of a {}", z-scored. CLIP and RemoteCLIP encode the crop independently of both detectors; OWLv2-internal uses OWLv2's own patch embedding, so for OWLv2's outcomes it is close to circular (shown as a check only). Size = log2 √area and log2 aspect ratio, z-scored. All models include category fixed effects. 95% CIs: image-cluster bootstrap, 500 reps. Found / named: score ≥ 0.1, IoU ≥ 0.5.
+Unit = one ground-truth box, from the B5 sample (400 seeded images per set). **The two tasks are analysed separately**: they share VisDrone boxes, and an earlier version pooled them and counted 7,791 boxes twice. Different boxes over both tasks: 20,209. Margin = cos(own class text) - max cos(other class texts) for the box's crop, prompt "a photo of a {}", z-scored within the task; CLIP and RemoteCLIP are not part of either detector. Size = log2 sqrt(area) and log2 aspect ratio. Category fixed effects throughout. 95% CIs: image-cluster bootstrap. Found: an overlapping detection (IoU >= 0.5) with score >= 0.1; success: found and named.
 
-## Objects
+This asks which objects get detected. It does not answer B5's question (which categories lose more), and it is an association, not a cause.
 
-| Category | overhead | UAV |
+## Task D1 (13,113 boxes, 557 images, 500 bootstrap reps)
+
+| Category | overhead boxes | UAV boxes |
 |---|---|---|
 | small-vehicle | 3116 | 6851 |
 | large-vehicle | 986 | 2160 |
+
+| Detector | outcome | overhead | UAV |
+|---|---|---|---|
+| OWLv2 B/16 | found | 58.9% | 87.0% |
+| OWLv2 B/16 | named_given_found | 92.3% | 86.4% |
+| OWLv2 B/16 | success | 54.4% | 75.1% |
+| Grounding DINO tiny | found | 43.5% | 75.1% |
+| Grounding DINO tiny | named_given_found | 82.4% | 78.9% |
+| Grounding DINO tiny | success | 35.9% | 59.3% |
+
+Odds ratio per +1 SD of margin, holding size, category and domain fixed (M2):
+
+| Detector | outcome | CLIP margin | RemoteCLIP margin |
+|---|---|---|---|
+| OWLv2 B/16 | found | 1.25 [1.02, 1.57] | 1.18 [1.08, 1.27] |
+| OWLv2 B/16 | named_given_found | 2.04 [1.75, 2.42] | 1.58 [1.45, 1.75] |
+| OWLv2 B/16 | success | 1.60 [1.33, 1.97] | 1.33 [1.25, 1.44] |
+| Grounding DINO tiny | found | 1.84 [1.60, 2.10] | 1.11 [1.04, 1.18] |
+| Grounding DINO tiny | named_given_found | 1.43 [1.23, 1.66] | 1.50 [1.40, 1.63] |
+| Grounding DINO tiny | success | 1.95 [1.72, 2.25] | 1.32 [1.24, 1.40] |
+
+Within one domain (success; category and size held fixed):
+
+| Detector | domain | CLIP margin | RemoteCLIP margin |
+|---|---|---|---|
+| OWLv2 B/16 | overhead | 1.13 [0.74, 1.73] | 1.14 [0.99, 1.35] |
+| OWLv2 B/16 | uav | 2.41 [2.12, 2.80] | 1.43 [1.33, 1.54] |
+| Grounding DINO tiny | overhead | 2.01 [1.45, 2.83] | 1.00 [0.88, 1.11] |
+| Grounding DINO tiny | uav | 1.91 [1.65, 2.14] | 1.45 [1.36, 1.54] |
+
+Overhead minus UAV, average marginal effect in percentage points (M0 category; M1 + size; M2 + size + margin):
+
+| Detector | outcome | M0 | M1 | M2 CLIP | M2 RemoteCLIP |
+|---|---|---|---|---|---|
+| OWLv2 B/16 | found | -28.1 [-36.5, -19.1] | -24.4 [-32.6, -16.1] | -25.2 [-33.3, -16.3] | -23.5 [-31.5, -15.4] |
+| OWLv2 B/16 | named_given_found | +5.6 [+2.7, +7.9] | +5.7 [+3.0, +7.7] | +6.1 [+3.4, +8.1] | +6.0 [+3.2, +8.1] |
+| OWLv2 B/16 | success | -20.7 [-30.2, -11.3] | -15.8 [-24.7, -7.3] | -17.6 [-26.6, -9.0] | -14.2 [-22.8, -6.1] |
+| Grounding DINO tiny | found | -31.6 [-38.1, -23.9] | -26.1 [-32.2, -18.8] | -28.3 [-34.3, -21.6] | -25.5 [-31.6, -18.2] |
+| Grounding DINO tiny | named_given_found | +0.6 [-4.5, +5.3] | +0.8 [-4.0, +5.4] | +0.0 [-5.0, +4.7] | +2.3 [-2.3, +6.6] |
+| Grounding DINO tiny | success | -23.4 [-29.6, -16.4] | -19.0 [-25.1, -12.2] | -21.7 [-27.5, -15.2] | -17.2 [-23.3, -10.1] |
+
+Success rate in the lowest -> highest third of margin, within each category and domain (descriptive, no intervals):
+
+| Encoder | detector | category | overhead | UAV |
+|---|---|---|---|---|
+| CLIP ViT-B/32 | OWLv2 B/16 | small-vehicle | 56% -> 65% | 76% -> 96% |
+| CLIP ViT-B/32 | OWLv2 B/16 | large-vehicle | 49% -> 33% | 31% -> 52% |
+| CLIP ViT-B/32 | Grounding DINO tiny | small-vehicle | 30% -> 61% | 48% -> 83% |
+| CLIP ViT-B/32 | Grounding DINO tiny | large-vehicle | 19% -> 14% | 37% -> 46% |
+| RemoteCLIP ViT-L/14 | OWLv2 B/16 | small-vehicle | 62% -> 56% | 86% -> 90% |
+| RemoteCLIP ViT-L/14 | OWLv2 B/16 | large-vehicle | 33% -> 53% | 22% -> 59% |
+| RemoteCLIP ViT-L/14 | Grounding DINO tiny | small-vehicle | 49% -> 38% | 62% -> 78% |
+| RemoteCLIP ViT-L/14 | Grounding DINO tiny | large-vehicle | 10% -> 22% | 21% -> 62% |
+
+## Task D2 (14,887 boxes, 920 images, 500 bootstrap reps)
+
+| Category | overhead boxes | UAV boxes |
+|---|---|---|
 | car | 168 | 6851 |
 | bus | 127 | 306 |
 | truck | 273 | 634 |
 | building | 6139 | 389 |
 
-## Raw rates
-
 | Detector | outcome | overhead | UAV |
 |---|---|---|---|
-| OWLv2 B/16 | found | 41.2% | 87.4% |
-| OWLv2 B/16 | named_given_found | 89.3% | 90.9% |
-| OWLv2 B/16 | success | 36.8% | 79.4% |
-| Grounding DINO tiny | found | 38.3% | 82.4% |
-| Grounding DINO tiny | named_given_found | 77.5% | 86.3% |
-| Grounding DINO tiny | success | 29.7% | 71.1% |
+| OWLv2 B/16 | found | 30.4% | 87.8% |
+| OWLv2 B/16 | named_given_found | 85.8% | 95.9% |
+| OWLv2 B/16 | success | 26.1% | 84.2% |
+| Grounding DINO tiny | found | 35.1% | 90.5% |
+| Grounding DINO tiny | named_given_found | 73.7% | 93.0% |
+| Grounding DINO tiny | success | 25.9% | 84.1% |
 
-## 1. Does margin predict detection, holding size, category and domain fixed? (model M2)
+Odds ratio per +1 SD of margin, holding size, category and domain fixed (M2):
 
-Odds ratio per +1 SD of margin. Above 1 = objects whose crop sits nearer their own class text are more often detected.
-
-| Detector | outcome | CLIP | RemoteCLIP | OWLv2-internal (check) |
-|---|---|---|---|---|
-| OWLv2 B/16 | found | 1.41 [1.26, 1.58] | 1.93 [1.80, 2.10] | 1.35 [1.22, 1.54] |
-| OWLv2 B/16 | named_given_found | 2.13 [1.92, 2.43] | 1.77 [1.61, 1.95] | 1218697.10 [247294.42, 9099445.79] |
-| OWLv2 B/16 | success | 1.71 [1.55, 1.92] | 1.99 [1.87, 2.13] | 2.77 [2.41, 3.35] |
-| Grounding DINO tiny | found | 1.52 [1.40, 1.67] | 1.55 [1.42, 1.71] | 1.13 [0.99, 1.28] |
-| Grounding DINO tiny | named_given_found | 1.83 [1.67, 2.03] | 1.67 [1.53, 1.80] | 3.49 [2.90, 4.37] |
-| Grounding DINO tiny | success | 1.87 [1.72, 2.01] | 1.74 [1.61, 1.86] | 1.77 [1.55, 2.07] |
-
-OWLv2-internal for OWLv2's own naming is circular by construction (OWLv2 picks the class whose text is nearest that same embedding), hence the huge odds ratio; it only confirms the replay is aligned.
-
-## 2. Within one domain (success ~ category + size + margin)
-
-Rules out margin merely standing in for 'overhead or not'.
-
-| Detector | domain | CLIP | RemoteCLIP | OWLv2-internal (check) |
-|---|---|---|---|---|
-| OWLv2 B/16 | overhead | 1.12 [0.91, 1.37] | 1.64 [1.43, 1.88] | 1.69 [1.44, 2.08] |
-| OWLv2 B/16 | uav | 2.33 [2.14, 2.61] | 2.13 [2.01, 2.28] | 5.22 [4.34, 6.63] |
-| Grounding DINO tiny | overhead | 1.38 [1.15, 1.63] | 1.32 [1.16, 1.49] | 1.19 [1.00, 1.48] |
-| Grounding DINO tiny | uav | 2.11 [1.93, 2.34] | 1.99 [1.84, 2.16] | 2.81 [2.51, 3.21] |
-
-## 3. How much of the overhead gap is left? (average marginal effect of overhead, percentage points)
-
-M0: category only. M1: + size. M2: + size + margin. Closer to 0 = more of the overhead penalty is accounted for.
-
-| Detector | outcome | M0 | M1 (+ size) | M2 CLIP | M2 RemoteCLIP | M2 OWLv2-internal |
-|---|---|---|---|---|---|---|
-| OWLv2 B/16 | found | -31.8 [-37.9, -24.1] | -23.4 [-29.2, -15.6] | -23.7 [-29.7, -15.6] | -21.2 [-26.7, -14.0] | -22.7 [-28.6, -14.9] |
-| OWLv2 B/16 | named_given_found | +1.0 [-1.2, +3.0] | +2.4 [+0.5, +4.1] | +3.1 [+1.2, +5.0] | +2.5 [+0.5, +4.2] | +0.4 [-0.1, +1.0] |
-| OWLv2 B/16 | success | -26.0 [-33.1, -18.5] | -16.1 [-22.5, -8.9] | -16.7 [-23.4, -9.0] | -13.9 [-19.9, -7.3] | -13.9 [-19.8, -7.1] |
-| Grounding DINO tiny | found | -31.6 [-36.9, -25.5] | -23.0 [-28.2, -17.1] | -23.7 [-28.6, -17.8] | -21.5 [-26.4, -15.6] | -22.8 [-28.0, -16.8] |
-| Grounding DINO tiny | named_given_found | -4.7 [-7.8, -1.9] | -2.1 [-4.8, +0.4] | -2.3 [-5.1, +0.5] | -1.4 [-4.0, +1.1] | -1.1 [-3.6, +1.3] |
-| Grounding DINO tiny | success | -27.3 [-32.2, -22.1] | -17.9 [-22.8, -12.4] | -18.9 [-23.8, -13.7] | -15.9 [-20.7, -10.7] | -16.7 [-21.4, -11.4] |
-
-## Size effect (M1), odds ratio per +1 SD of log2 size
-
-| Detector | found | named given found | success |
+| Detector | outcome | CLIP margin | RemoteCLIP margin |
 |---|---|---|---|
-| OWLv2 B/16 | 2.16 [1.99, 2.38] | 1.59 [1.44, 1.78] | 2.11 [1.96, 2.32] |
-| Grounding DINO tiny | 2.48 [2.28, 2.73] | 1.46 [1.32, 1.63] | 2.23 [2.08, 2.41] |
+| OWLv2 B/16 | found | 1.53 [1.40, 1.69] | 2.58 [2.33, 2.90] |
+| OWLv2 B/16 | named_given_found | 2.09 [1.83, 2.45] | 1.61 [1.40, 1.88] |
+| OWLv2 B/16 | success | 1.74 [1.59, 1.93] | 2.51 [2.30, 2.78] |
+| Grounding DINO tiny | found | 1.29 [1.19, 1.42] | 2.12 [1.87, 2.42] |
+| Grounding DINO tiny | named_given_found | 2.06 [1.81, 2.36] | 1.39 [1.22, 1.62] |
+| Grounding DINO tiny | success | 1.64 [1.50, 1.79] | 2.04 [1.83, 2.27] |
 
-## Success rate by margin quintile, within domain (descriptive; categories mixed)
+Within one domain (success; category and size held fixed):
 
-| Encoder | detector | domain | Q1 (lowest margin) | Q2 | Q3 | Q4 | Q5 |
-|---|---|---|---|---|---|---|---|
-| CLIP ViT-B/32 | OWLv2 B/16 | overhead | 24% | 23% | 27% | 48% | 62% |
-| CLIP ViT-B/32 | OWLv2 B/16 | uav | 50% | 74% | 83% | 93% | 97% |
-| CLIP ViT-B/32 | Grounding DINO tiny | overhead | 20% | 18% | 23% | 35% | 53% |
-| CLIP ViT-B/32 | Grounding DINO tiny | uav | 46% | 64% | 68% | 84% | 93% |
-| RemoteCLIP ViT-L/14 | OWLv2 B/16 | overhead | 44% | 45% | 26% | 21% | 47% |
-| RemoteCLIP ViT-L/14 | OWLv2 B/16 | uav | 58% | 76% | 80% | 88% | 96% |
-| RemoteCLIP ViT-L/14 | Grounding DINO tiny | overhead | 27% | 33% | 23% | 21% | 44% |
-| RemoteCLIP ViT-L/14 | Grounding DINO tiny | uav | 56% | 63% | 62% | 79% | 96% |
-
-## Median object margin by category and domain
-
-| Category | CLIP ViT-B/32 O / U | RemoteCLIP ViT-L/14 O / U | OWLv2-internal O / U |
+| Detector | domain | CLIP margin | RemoteCLIP margin |
 |---|---|---|---|
-| small-vehicle | +0.022 / +0.017 | +0.007 / +0.011 | +0.012 / +0.014 |
-| large-vehicle | -0.014 / -0.013 | -0.004 / -0.001 | +0.005 / -0.003 |
-| car | +0.008 / +0.016 | -0.010 / +0.016 | +0.059 / +0.092 |
-| bus | -0.010 / -0.002 | -0.029 / -0.002 | +0.005 / +0.021 |
-| truck | -0.007 / -0.005 | -0.018 / -0.023 | -0.004 / +0.026 |
-| building | -0.008 / +0.024 | +0.024 / +0.036 | +0.039 / +0.084 |
+| OWLv2 B/16 | overhead | 1.08 [0.94, 1.23] | 1.92 [1.61, 2.32] |
+| OWLv2 B/16 | uav | 2.30 [2.08, 2.56] | 2.80 [2.58, 3.12] |
+| Grounding DINO tiny | overhead | 1.02 [0.89, 1.18] | 1.51 [1.27, 1.85] |
+| Grounding DINO tiny | uav | 2.31 [2.07, 2.54] | 2.44 [2.18, 2.79] |
+
+Overhead minus UAV, average marginal effect in percentage points (M0 category; M1 + size; M2 + size + margin):
+
+| Detector | outcome | M0 | M1 | M2 CLIP | M2 RemoteCLIP |
+|---|---|---|---|---|---|
+| OWLv2 B/16 | found | -40.4 [-45.3, -34.8] | -17.6 [-22.7, -12.4] | -15.0 [-20.1, -10.0] | -17.7 [-22.8, -12.7] |
+| OWLv2 B/16 | named_given_found | -6.7 [-9.7, -4.2] | -2.5 [-5.1, -0.4] | -2.0 [-4.7, +0.3] | -2.7 [-5.3, -0.5] |
+| OWLv2 B/16 | success | -42.7 [-48.0, -37.8] | -17.7 [-23.0, -11.9] | -13.9 [-19.0, -8.7] | -17.2 [-22.6, -11.8] |
+| Grounding DINO tiny | found | -40.9 [-46.5, -35.8] | -21.0 [-26.5, -16.1] | -19.5 [-24.8, -14.6] | -20.8 [-26.3, -16.1] |
+| Grounding DINO tiny | named_given_found | -15.6 [-19.6, -12.4] | -7.4 [-10.2, -5.3] | -6.3 [-9.0, -4.1] | -7.3 [-10.1, -5.2] |
+| Grounding DINO tiny | success | -50.1 [-55.1, -45.1] | -26.0 [-31.5, -20.0] | -22.2 [-27.7, -16.8] | -24.0 [-29.4, -18.2] |
+
+Success rate in the lowest -> highest third of margin, within each category and domain (descriptive, no intervals):
+
+| Encoder | detector | category | overhead | UAV |
+|---|---|---|---|---|
+| CLIP ViT-B/32 | OWLv2 B/16 | car | 50% -> 62% | 75% -> 98% |
+| CLIP ViT-B/32 | OWLv2 B/16 | bus | 33% -> 40% | 70% -> 90% |
+| CLIP ViT-B/32 | OWLv2 B/16 | truck | 31% -> 19% | 52% -> 70% |
+| CLIP ViT-B/32 | OWLv2 B/16 | building | 18% -> 36% | 80% -> 87% |
+| CLIP ViT-B/32 | Grounding DINO tiny | car | 39% -> 68% | 79% -> 98% |
+| CLIP ViT-B/32 | Grounding DINO tiny | bus | 0% -> 2% | 21% -> 65% |
+| CLIP ViT-B/32 | Grounding DINO tiny | truck | 13% -> 5% | 38% -> 70% |
+| CLIP ViT-B/32 | Grounding DINO tiny | building | 22% -> 36% | 82% -> 92% |
+| RemoteCLIP ViT-L/14 | OWLv2 B/16 | car | 48% -> 62% | 71% -> 98% |
+| RemoteCLIP ViT-L/14 | OWLv2 B/16 | bus | 43% -> 33% | 61% -> 92% |
+| RemoteCLIP ViT-L/14 | OWLv2 B/16 | truck | 26% -> 23% | 50% -> 74% |
+| RemoteCLIP ViT-L/14 | OWLv2 B/16 | building | 9% -> 47% | 74% -> 94% |
+| RemoteCLIP ViT-L/14 | Grounding DINO tiny | car | 45% -> 71% | 76% -> 98% |
+| RemoteCLIP ViT-L/14 | Grounding DINO tiny | bus | 2% -> 2% | 27% -> 58% |
+| RemoteCLIP ViT-L/14 | Grounding DINO tiny | truck | 12% -> 4% | 42% -> 68% |
+| RemoteCLIP ViT-L/14 | Grounding DINO tiny | building | 14% -> 45% | 79% -> 95% |
+

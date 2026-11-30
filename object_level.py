@@ -6,8 +6,9 @@ after controlling for object size and category? Does it account for part of the 
   python object_level.py encode --model clip      # GPU (batch 4, no_grad): crop every object, encode (also --model remoteclip)
   python object_level.py analyze                  # CPU: logistic models, image-cluster bootstrap
 
-Why: B5 compared 6 category averages, so no correlation could reach significance (n = 6). Here the unit is the object
-(~28,000 GT boxes, the B5 sample: 400 seeded images per benchmark set, non-ignored boxes, same pairing as B5).
+Why: B5 asked which of 6 categories lose more. This asks a different question: which objects get detected. The unit is the object
+(the B5 sample: 400 seeded images per benchmark set, non-ignored boxes, same pairing as B5). The two tasks (D1, D2) are
+analysed separately because they share VisDrone boxes: 28,000 rows, 20,209 different boxes.
 
 Per object i:
   margin_i (encoder E) = cos(e_i, t_true) - max_{k != true} cos(e_i, t_k), text "a photo of a {}" over the task's classes
@@ -53,7 +54,7 @@ CLASSES = {"D1": ["small-vehicle", "large-vehicle"], "D2": ["car", "bus", "truck
 TEXT_TASK = {"D1": "P1", "D2": "P2+P3"}
 CATS = list(PAIRS)
 DETECTORS = {"owlv2": "OWLv2 B/16", "gdino": "Grounding DINO tiny"}
-ENCODERS = {"clip": "CLIP ViT-B/32", "remoteclip": "RemoteCLIP ViT-L/14", "owl": "OWLv2-internal"}
+ENCODERS = {"clip": "CLIP ViT-B/32", "remoteclip": "RemoteCLIP ViT-L/14"}  # OWLv2-internal dropped: circular for OWLv2
 MIN_SCORE, IOU_THR = 0.1, 0.5
 N_BOOT, SEED = 500, 20261127
 Image.MAX_IMAGE_PIXELS = None
@@ -250,10 +251,12 @@ def ame(X, b, j):
     return float(np.mean(s(X1) - s(X0)))
 
 
-def cmd_analyze():
-    rows = load_table()
+def analyze_task(task, rows, mg):
+    """One task at a time: within a task every box is a single row. (D1 and D2 share the VisDrone boxes, so pooling them
+    counted 7,791 boxes twice; corrected 30 Nov 2026.)"""
     n = len(rows)
-    mg = margins(rows)
+    assert len({(r["image"], r["x"], r["y"], r["w"], r["h"]) for r in rows}) >= n - 5, "duplicate boxes inside one task"
+    cats = CLASSES[task]
     ov = np.array([int(r["overhead"]) for r in rows], float)
     w_, h_ = np.array([float(r["w"]) for r in rows]), np.array([float(r["h"]) for r in rows])
     size = np.log2(np.sqrt(w_ * h_)); aspect = np.log2(np.maximum(w_, h_) / np.minimum(w_, h_))
@@ -316,13 +319,13 @@ def cmd_analyze():
             b = logit_fit(X, y, wt, beta0=b0, iters=25)
             for k, v in summarize(X, b, names).items():
                 boot[i][k].append(v)
-        if (rep + 1) % 20 == 0:
+        if (rep + 1) % 100 == 0:
             log(f"  bootstrap {rep + 1}/{N_BOOT} ({time.time() - t0:.0f} s)")
 
     res = {"settings": {"n_objects": n, "n_boot": N_BOOT, "seed": SEED, "min_score": MIN_SCORE, "iou": IOU_THR,
                         "prompt": "a photo of a {}", "sample": "B5 object sample (drift_detection_link.py)"},
-           "counts": {}, "rates": {}, "margin_by_domain": {}, "models": {}}
-    for c in CATS:
+           "n_images": int(len(np.unique(img))), "counts": {}, "rates": {}, "margin_by_domain": {}, "models": {}}
+    for c in cats:
         res["counts"][c] = {dom: int(sum(1 for r in rows if r["cat"] == c and int(r["overhead"]) == k)) for dom, k in (("overhead", 1), ("uav", 0))}
     for d in DETECTORS:
         res["rates"][d] = {}
@@ -330,81 +333,81 @@ def cmd_analyze():
             res["rates"][d][o] = {dom: float(y[mask & (ov == k)].mean()) for dom, k in (("overhead", 1), ("uav", 0))}
     for m in ENCODERS:
         res["margin_by_domain"][m] = {c: {dom: float(np.median(mg[m][np.array([r["cat"] == c for r in rows]) & (ov == k)]))
-                                          for dom, k in (("overhead", 1), ("uav", 0))} for c in CATS}
+                                          for dom, k in (("overhead", 1), ("uav", 0))} for c in cats}
     for s, p, bt in zip(specs, pt, boot):
         d, o, tag = s[0], s[1], s[2]
         res["models"].setdefault(d, {}).setdefault(o, {})[tag] = {k: {"point": v, "ci": ci(bt[k])} for k, v in p.items()}
-    # descriptive: success rate by margin quintile within domain (CLIP and RemoteCLIP)
-    res["quintiles"] = {}
-    for m in ("clip", "remoteclip"):
-        res["quintiles"][m] = {}
+    # descriptive: success rate in the lowest / highest margin third of each category and domain
+    res["thirds"] = {m: {d: {c: {} for c in cats} for d in DETECTORS} for m in ENCODERS}
+    for m in ENCODERS:
         for d in DETECTORS:
-            res["quintiles"][m][d] = {}
-            for dom, k in (("overhead", 1), ("uav", 0)):
-                sel = ov == k
-                q = np.quantile(mg[m][sel], [0.2, 0.4, 0.6, 0.8])
-                bins = np.digitize(mg[m][sel], q)
-                ys = Y[d]["success"][0][sel]
-                res["quintiles"][m][d][dom] = [float(ys[bins == b].mean()) for b in range(5)]
+            for c in cats:
+                for dom, k in (("overhead", 1), ("uav", 0)):
+                    sel = np.array([r["cat"] == c for r in rows]) & (ov == k)
+                    q = np.quantile(mg[m][sel], [1 / 3, 2 / 3])
+                    ys, b = Y[d]["success"][0][sel], np.digitize(mg[m][sel], q)
+                    res["thirds"][m][d][c][dom] = [float(ys[b == t].mean()) for t in (0, 2)]
+    return res
+
+
+def cmd_analyze():
+    rows = load_table()
+    mg = margins(rows)
+    out = {"note": "Tasks are analysed separately; each box appears once per task. D1 and D2 share VisDrone boxes, so do not add their counts.",
+           "unique_boxes_total": len({(r["image"], r["x"], r["y"], r["w"], r["h"]) for r in rows}), "tasks": {}}
+    for task in CLASSES:
+        sel = np.array([r["task"] == task for r in rows])
+        log(f"{task}: {int(sel.sum())} boxes")
+        out["tasks"][task] = analyze_task(task, [r for r, k in zip(rows, sel) if k], {m: mg[m][sel] for m in ENCODERS})
     with open(f"{OUT}/object_level.json", "w") as f:
-        json.dump(res, f, indent=1)
-    write_md(res)
+        json.dump(out, f, indent=1)
+    write_md(out)
     log(f"wrote {OUT}/object_level.json and .md")
 
 
-def write_md(res):
-    M = res["models"]
+def write_md(out):
     f2 = lambda e: f"{e['point']:.2f} [{e['ci'][0]:.2f}, {e['ci'][1]:.2f}]"
     f1 = lambda e: f"{e['point']:+.1f} [{e['ci'][0]:+.1f}, {e['ci'][1]:+.1f}]"
-    L = ["# Object-level test: does an object's text margin predict detection? (C1)", "",
-         f"Unit = one ground-truth object; {res['settings']['n_objects']:,} objects (the B5 sample: 400 seeded images per set). "
-         "Margin = cos(own class text) − max cos(other class texts) for the object's crop, prompt \"a photo of a {}\", "
-         "z-scored. CLIP and RemoteCLIP encode the crop independently of both detectors; OWLv2-internal uses OWLv2's own "
-         "patch embedding, so for OWLv2's outcomes it is close to circular (shown as a check only). Size = log2 √area and "
-         "log2 aspect ratio, z-scored. All models include category fixed effects. 95% CIs: image-cluster bootstrap, "
-         f"{res['settings']['n_boot']} reps. Found / named: score ≥ {res['settings']['min_score']}, IoU ≥ {res['settings']['iou']}.", "",
-         "## Objects", "", "| Category | overhead | UAV |", "|---|---|---|"]
-    for c, v in res["counts"].items():
-        L.append(f"| {c} | {v['overhead']} | {v['uav']} |")
-    L += ["", "## Raw rates", "", "| Detector | outcome | overhead | UAV |", "|---|---|---|---|"]
-    for d, oo in res["rates"].items():
-        for o, v in oo.items():
-            L.append(f"| {DETECTORS[d]} | {o} | {100 * v['overhead']:.1f}% | {100 * v['uav']:.1f}% |")
-    L += ["", "## 1. Does margin predict detection, holding size, category and domain fixed? (model M2)", "",
-          "Odds ratio per +1 SD of margin. Above 1 = objects whose crop sits nearer their own class text are more often detected.", "",
-          "| Detector | outcome | CLIP | RemoteCLIP | OWLv2-internal (check) |", "|---|---|---|---|---|"]
-    for d in DETECTORS:
-        for o in ("found", "named_given_found", "success"):
-            L.append(f"| {DETECTORS[d]} | {o} | " + " | ".join(f2(M[d][o][f"M2_{m}"]["or_margin_per_sd"]) for m in ENCODERS) + " |")
-    L += ["", "OWLv2-internal for OWLv2's own naming is circular by construction (OWLv2 picks the class whose text is nearest "
-          "that same embedding), hence the huge odds ratio; it only confirms the replay is aligned."]
-    L += ["", "## 2. Within one domain (success ~ category + size + margin)", "",
-          "Rules out margin merely standing in for 'overhead or not'.", "",
-          "| Detector | domain | CLIP | RemoteCLIP | OWLv2-internal (check) |", "|---|---|---|---|---|"]
-    for d in DETECTORS:
-        for dom in ("overhead", "uav"):
-            L.append(f"| {DETECTORS[d]} | {dom} | " + " | ".join(f2(M[d]["success"][f"within_{dom}_{m}"]["or_margin_per_sd"]) for m in ENCODERS) + " |")
-    L += ["", "## 3. How much of the overhead gap is left? (average marginal effect of overhead, percentage points)", "",
-          "M0: category only. M1: + size. M2: + size + margin. Closer to 0 = more of the overhead penalty is accounted for.", "",
-          "| Detector | outcome | M0 | M1 (+ size) | M2 CLIP | M2 RemoteCLIP | M2 OWLv2-internal |", "|---|---|---|---|---|---|---|"]
-    for d in DETECTORS:
-        for o in ("found", "named_given_found", "success"):
-            r = M[d][o]
-            L.append(f"| {DETECTORS[d]} | {o} | {f1(r['M0']['ame_overhead_pp'])} | {f1(r['M1']['ame_overhead_pp'])} | "
-                     + " | ".join(f1(r[f"M2_{m}"]["ame_overhead_pp"]) for m in ENCODERS) + " |")
-    L += ["", "## Size effect (M1), odds ratio per +1 SD of log2 size", "", "| Detector | found | named given found | success |", "|---|---|---|---|"]
-    for d in DETECTORS:
-        L.append(f"| {DETECTORS[d]} | " + " | ".join(f2(M[d][o]["M1"]["or_size_per_sd"]) for o in ("found", "named_given_found", "success")) + " |")
-    L += ["", "## Success rate by margin quintile, within domain (descriptive; categories mixed)", "",
-          "| Encoder | detector | domain | Q1 (lowest margin) | Q2 | Q3 | Q4 | Q5 |", "|---|---|---|---|---|---|---|---|"]
-    for m, dd in res["quintiles"].items():
-        for d, doms in dd.items():
-            for dom, v in doms.items():
-                L.append(f"| {ENCODERS[m]} | {DETECTORS[d]} | {dom} | " + " | ".join(f"{100 * x:.0f}%" for x in v) + " |")
-    L += ["", "## Median object margin by category and domain", "", "| Category | " + " | ".join(f"{ENCODERS[m]} O / U" for m in ENCODERS) + " |",
-          "|---|" + "---|" * len(ENCODERS)]
-    for c in CATS:
-        L.append(f"| {c} | " + " | ".join(f"{res['margin_by_domain'][m][c]['overhead']:+.3f} / {res['margin_by_domain'][m][c]['uav']:+.3f}" for m in ENCODERS) + " |")
+    L = ["# Object-level test: does an object's text margin go with being detected? (C1)", "",
+         "Unit = one ground-truth box, from the B5 sample (400 seeded images per set). **The two tasks are analysed separately**: they share "
+         "VisDrone boxes, and an earlier version pooled them and counted 7,791 boxes twice. "
+         f"Different boxes over both tasks: {out['unique_boxes_total']:,}. "
+         "Margin = cos(own class text) - max cos(other class texts) for the box's crop, prompt \"a photo of a {}\", z-scored within the task; CLIP and "
+         "RemoteCLIP are not part of either detector. Size = log2 sqrt(area) and log2 aspect ratio. Category fixed effects throughout. "
+         "95% CIs: image-cluster bootstrap. Found: an overlapping detection (IoU >= 0.5) with score >= 0.1; success: found and named.",
+         "", "This asks which objects get detected. It does not answer B5's question (which categories lose more), and it is an association, "
+         "not a cause.", ""]
+    for task, res in out["tasks"].items():
+        M = res["models"]
+        L += [f"## Task {task} ({res['settings']['n_objects']:,} boxes, {res['n_images']:,} images, {res['settings']['n_boot']} bootstrap reps)", "",
+              "| Category | overhead boxes | UAV boxes |", "|---|---|---|"]
+        L += [f"| {c} | {v['overhead']} | {v['uav']} |" for c, v in res["counts"].items()]
+        L += ["", "| Detector | outcome | overhead | UAV |", "|---|---|---|---|"]
+        for d, oo in res["rates"].items():
+            L += [f"| {DETECTORS[d]} | {o} | {100 * v['overhead']:.1f}% | {100 * v['uav']:.1f}% |" for o, v in oo.items()]
+        L += ["", "Odds ratio per +1 SD of margin, holding size, category and domain fixed (M2):", "",
+              "| Detector | outcome | CLIP margin | RemoteCLIP margin |", "|---|---|---|---|"]
+        for d in DETECTORS:
+            for o in ("found", "named_given_found", "success"):
+                L.append(f"| {DETECTORS[d]} | {o} | " + " | ".join(f2(M[d][o][f"M2_{m}"]["or_margin_per_sd"]) for m in ENCODERS) + " |")
+        L += ["", "Within one domain (success; category and size held fixed):", "", "| Detector | domain | CLIP margin | RemoteCLIP margin |", "|---|---|---|---|"]
+        for d in DETECTORS:
+            for dom in ("overhead", "uav"):
+                L.append(f"| {DETECTORS[d]} | {dom} | " + " | ".join(f2(M[d]["success"][f"within_{dom}_{m}"]["or_margin_per_sd"]) for m in ENCODERS) + " |")
+        L += ["", "Overhead minus UAV, average marginal effect in percentage points (M0 category; M1 + size; M2 + size + margin):", "",
+              "| Detector | outcome | M0 | M1 | M2 CLIP | M2 RemoteCLIP |", "|---|---|---|---|---|---|"]
+        for d in DETECTORS:
+            for o in ("found", "named_given_found", "success"):
+                r = M[d][o]
+                L.append(f"| {DETECTORS[d]} | {o} | {f1(r['M0']['ame_overhead_pp'])} | {f1(r['M1']['ame_overhead_pp'])} | "
+                         + " | ".join(f1(r[f"M2_{m}"]["ame_overhead_pp"]) for m in ENCODERS) + " |")
+        L += ["", "Success rate in the lowest -> highest third of margin, within each category and domain (descriptive, no intervals):", "",
+              "| Encoder | detector | category | overhead | UAV |", "|---|---|---|---|---|"]
+        for m, dd in res["thirds"].items():
+            for d, cc in dd.items():
+                for c, v in cc.items():
+                    L.append(f"| {ENCODERS[m]} | {DETECTORS[d]} | {c} | " + " | ".join(f"{100 * v[k][0]:.0f}% -> {100 * v[k][1]:.0f}%" for k in ("overhead", "uav")) + " |")
+        L.append("")
     with open(f"{OUT}/object_level.md", "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
 
