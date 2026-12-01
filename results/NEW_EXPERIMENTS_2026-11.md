@@ -16,37 +16,37 @@ Set `HF_HOME="D:/C drive data/Kabir Oberoi/.cache/huggingface"` and `HF_HUB_OFFL
 
 ```
 # A: full-scale drift
-python build_full_pools.py                     # A1  ~2 min, CPU: every eligible GT box, 6/6 count checks vs the paper
-python encode_full_scale.py sample             # A2  sampling manifest (<=5,000 crops per category and domain, seed 20261125)
-python encode_full_scale.py encode --model clip        # A2  GPU
-python encode_full_scale.py encode --model remoteclip
-python encode_full_scale.py encode --model finetuned
-python drift_full_scale.py                     # A3  ~47 min, CPU: FULL + 20 seeds x 300 crops, claim checks
-python same_domain_baseline.py                 # A4  CPU: noise floor / same platform / cross platform
-python controls_a5.py resample --model clip    # A5  GPU: UAV crops shrunk to overhead size (also remoteclip, finetuned)
-python controls_a5.py prompts                  # A5  GPU: five prompt templates + ensemble
-python controls_a5.py analyze                  # A5  CPU
+python -m experiments.full_scale.build_full_pools                     # A1  ~2 min, CPU: every eligible GT box, 6/6 count checks vs the paper
+python -m experiments.full_scale.encode_full_scale sample             # A2  sampling manifest (<=5,000 crops per category and domain, seed 20261125)
+python -m experiments.full_scale.encode_full_scale encode --model clip        # A2  GPU
+python -m experiments.full_scale.encode_full_scale encode --model remoteclip
+python -m experiments.full_scale.encode_full_scale encode --model finetuned
+python -m experiments.full_scale.drift_full_scale                     # A3  ~47 min, CPU: FULL + 20 seeds x 300 crops, claim checks
+python -m experiments.full_scale.same_domain_baseline                 # A4  CPU: noise floor / same platform / cross platform
+python -m experiments.full_scale.controls_a5 resample --model clip    # A5  GPU: UAV crops shrunk to overhead size (also remoteclip, finetuned)
+python -m experiments.full_scale.controls_a5 prompts                  # A5  GPU: five prompt templates + ensemble
+python -m experiments.full_scale.controls_a5 analyze                  # A5  CPU
 
 # B: detection
-python build_detection_sets.py                 # B1  COCO ground truth for 5 benchmark sets + scorer self-test
-python run_detectors.py --detector owlv2       # B2  GPU
-python run_detectors.py --detector gdino       # B2  GPU, ~2 h+
-python eval_detection.py                       # B2/B3  ~35 min, CPU: COCO AP, found-vs-named, 500 bootstrap reps
-python sam_pipeline.py propose                 # B4  GPU, ~1.5 h (SAM automatic masks on the image subset)
-python sam_pipeline.py name --model clip       # B4  GPU, ~10 min (then --model remoteclip, ~1.5 h)
-python sam_pipeline.py evaluate                # B4  CPU
-python drift_detection_link.py owl             # B5  GPU, ~15 min: OWLv2's own embedding of every GT box
-python drift_detection_link.py link            # B5  CPU
+python -m experiments.detection.build_detection_sets                 # B1  COCO ground truth for 5 benchmark sets + scorer self-test
+python -m experiments.detection.run_detectors --detector owlv2       # B2  GPU
+python -m experiments.detection.run_detectors --detector gdino       # B2  GPU, ~2 h+
+python -m experiments.detection.eval_detection                       # B2/B3  ~35 min, CPU: COCO AP, found-vs-named, 500 bootstrap reps
+python -m experiments.detection.sam_pipeline propose                 # B4  GPU, ~1.5 h (SAM automatic masks on the image subset)
+python -m experiments.detection.sam_pipeline name --model clip       # B4  GPU, ~10 min (then --model remoteclip, ~1.5 h)
+python -m experiments.detection.sam_pipeline evaluate                # B4  CPU
+python -m experiments.detection.drift_detection_link owl             # B5  GPU, ~15 min: OWLv2's own embedding of every GT box
+python -m experiments.detection.drift_detection_link link            # B5  CPU
 
 # C: follow-ups
-python object_level.py table                   # C1  CPU: B5 object sample + box size + detection outcomes
-python object_level.py encode --model clip     # C1  GPU (also --model remoteclip, ~30 min)
-python object_level.py analyze                 # C1  CPU, ~7 min (500 image-cluster bootstrap reps)
-python encode_full_scale.py encode --model clip_l14   # C2  GPU, ~70 min (RemoteCLIP's 65,052 crops)
-python same_backbone.py                        # C2  CPU, ~38 min
-python controls_quality.py calibrate           # C3  CPU
-python controls_quality.py encode --model clip # C3  GPU (also remoteclip, clip_l14)
-python controls_quality.py analyze             # C3  CPU
+python -m experiments.detection.object_level table                   # C1  CPU: B5 object sample + box size + detection outcomes
+python -m experiments.detection.object_level encode --model clip     # C1  GPU (also --model remoteclip, ~30 min)
+python -m experiments.detection.object_level analyze                 # C1  CPU, ~7 min (500 image-cluster bootstrap reps)
+python -m experiments.full_scale.encode_full_scale encode --model clip_l14   # C2  GPU, ~70 min (RemoteCLIP's 65,052 crops)
+python -m experiments.full_scale.same_backbone                        # C2  CPU, ~38 min
+python -m experiments.full_scale.controls_quality calibrate           # C3  CPU
+python -m experiments.full_scale.controls_quality encode --model clip # C3  GPU (also remoteclip, clip_l14)
+python -m experiments.full_scale.controls_quality analyze             # C3  CPU
 ```
 
 ## New assets
@@ -87,7 +87,7 @@ All revisions are also in `results/detection/model_revisions.json`.
   - CLIP and RemoteCLIP encode all of them.
   - The fine-tuned CLIP encodes the 20,000 P1 crops.
 - Crops shared with the paper's cache reproduce exactly for PNG sources.
-  - JPEG sources are re-decoded with today's Pillow (libjpeg-turbo, not IJG libjpeg 9), giving a median cosine of about 0.994–0.997 against the August rows.
+  - JPEG sources are re-decoded with today's Pillow (libjpeg-turbo, not IJG libjpeg 9), giving a median cosine of 0.993–0.999 against the August rows (a few crops as low as 0.88; recomputed in `results/quoted_numbers.md`).
   - This shift is smaller than any effect reported here.
 
 ## A3. Paper claims at full scale and over 20 seeds (`results/full_scale/drift_full_scale.md`)

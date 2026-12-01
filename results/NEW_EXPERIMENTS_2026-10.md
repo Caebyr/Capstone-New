@@ -5,14 +5,14 @@ Added for the RAIT 2027 submission. Everything here reuses the cached embeddings
 ## Commands (hf env, from the repo root, in this order)
 
 ```
-python build_crop_manifests.py        # ~25 min: replays crop extraction, writes manifests, verifies rows (GPU, streams xView)
-python drift_stats.py                 # ~13 min: permutation tests + image/sequence bootstrap for visual drift (CPU)
-python classify_crops.py              # <1 min: zero-shot crop classification + A_c, delta_m_c point estimates (GPU for text only)
-python classify_crops.py --bootstrap  # ~7 min: same + image/sequence bootstrap CIs
-python join_results.py                # joined drift / classification / text table
+python -m experiments.paper.build_crop_manifests        # ~25 min: replays crop extraction, writes manifests, verifies rows (GPU, streams xView)
+python -m experiments.paper.drift_stats                 # ~13 min: permutation tests + image/sequence bootstrap for visual drift (CPU)
+python -m experiments.paper.classify_crops              # <1 min: zero-shot crop classification + A_c, delta_m_c point estimates (GPU for text only)
+python -m experiments.paper.classify_crops --bootstrap  # ~7 min: same + image/sequence bootstrap CIs
+python -m experiments.paper.join_results                # joined drift / classification / text table
 ```
 
-All scripts exit non-zero if any built-in check fails. The final runs passed: manifests 14/14 list–model identity checks, `drift_stats.py` 56/56, `classify_crops.py` 56/56 plus synthetic unit checks.
+All scripts exit non-zero if any built-in check fails. The final runs passed: manifests 14/14 list–model identity checks, `experiments/paper/drift_stats.py` 56/56, `experiments/paper/classify_crops.py` 56/56 plus synthetic unit checks.
 
 ## Assets
 
@@ -39,7 +39,7 @@ The cached embeddings themselves were produced in August 2026 in the original `C
 | p3_xview_building | 300 | 127 | — | `embeddings/xview_vs_visdrone/xview_building_{clip,remoteclip}` |
 | p3_uavid_building | 300 | 164 | 27 | `embeddings/xview_vs_visdrone/uavid_building_{clip,remoteclip}` |
 
-**How the manifests were rebuilt.** The original runs did not save crop provenance. Crop extraction is deterministic, so `build_crop_manifests.py` replays it with the original settings (seed 42, 300 per class, held-out split seed 1234, and the label mappings in use at the time).
+**How the manifests were rebuilt.** The original runs did not save crop provenance. Crop extraction is deterministic, so `experiments/paper/build_crop_manifests.py` replays it with the original settings (seed 42, 300 per class, held-out split seed 1234, and the label mappings in use at the time).
 
 - **Pre-"Building" xView mapping.** The car/bus/truck xView run predates "Building" being added to `XVIEW_TO_EXPANDED`, so it is replayed without it.
 - **Label check:** for every list and model, the replayed label sequence equals the cached labels exactly.
@@ -54,7 +54,7 @@ The cached embeddings themselves were produced in August 2026 in the original `C
 - VisDrone: the first field of the file name (208 distinct values over 6,471 images). *(Clarified 14 Oct: 175 of these groups behave like video clips, but 33 are sets of unrelated still images, so call them filename-prefix groups, not video sequences. See `docs/paper/CLARIFICATIONS_FOR_PAPER.md`, item 7.)*
 - xView chips: no scene ID is exposed by the mirror, so overhead resampling is chip-level.
 
-## Statistics (`drift_stats.py`)
+## Statistics (`experiments/paper/drift_stats.py`)
 
 - **Point estimates** reproduce Tables II and III to the 4th decimal; one Y_c differs by 1 in the 4th decimal because of float32 vs float64 arithmetic.
 - **Permutation test:** whole source images are reassigned between domains, keeping each domain's image count. 2,000 permutations; statistic: centroid L2.
@@ -62,7 +62,7 @@ The cached embeddings themselves were produced in August 2026 in the original `C
 - **Sequence-level sensitivity:** UAV crops resampled by group instead of image (UAVid video sequences; VisDrone filename-prefix groups); overhead resampling unchanged.
 - **Centroids** are arithmetic means of unit-norm embeddings and are never re-normalized, for L2 and radii.
 
-## Classifier (`classify_crops.py`)
+## Classifier (`experiments/paper/classify_crops.py`)
 
 - **Prompt:** `"a photo of a {label}"`, with label words `small vehicle`, `large vehicle`, `car`, `bus`, `truck`, `building`. The same prompt is used for every model and domain; nothing is tuned.
 - **Text embeddings:** from each model's own text tower, unit-normalized. The fine-tuned model's text tower was frozen during fine-tuning, and its text embeddings equal CLIP's (checked).

@@ -6,6 +6,7 @@ Team: Anoop Singh Sachdev · Arnav Gupta · Kabir Oberoi · Khushpreet Kaur · S
 We measure how far a category's embedding centroid moves between overhead imagery (DOTA, xView) and UAV imagery (VisDrone, UAVid), using one frozen encoder per comparison: CLIP ViT-B/32, RemoteCLIP ViT-L/14, and a CLIP fine-tuned on held-out VisDrone images. We then test whether that movement goes with a loss of zero-shot recognition.
 
 - **New to the project?** Read [PROJECT_EXPLAINED.md](PROJECT_EXPLAINED.md), a plain-English account of every concept, step, result and mistake fixed.
+- **Reviewing the code?** Read [CODE_GUIDE.md](CODE_GUIDE.md): every result, its script, and where the main ideas are.
 - **The paper:** [docs/paper/RAIT_paper_submitted.pdf](docs/paper/RAIT_paper_submitted.pdf), submitted to RAIT 2027 and under review.
 
 ## Status (1 Dec 2026): all planned work done
@@ -55,35 +56,20 @@ src/
   ap_bootstrap.py   AP50 with paired image-bootstrap intervals
   adapt_data.py, owl_open.py   development / training images and OWLv2 internals for the improvement steps
 
-run_remoteclip_vs_clip.py   P1 embeddings + drift (CLIP, RemoteCLIP)           -> embeddings/remoteclip_vs_clip, results/remoteclip_vs_clip
-run_xview_vs_visdrone.py    P2 embeddings + drift (car, bus, truck)            -> embeddings/xview_vs_visdrone, results/xview_vs_visdrone
-run_uavid_building.py       P3 embeddings + drift (building), merged into 4-class results
-build_crop_manifests.py     replays crop extraction, writes + verifies crop manifests -> results/crop_manifests
-drift_stats.py              permutation tests, image/sequence bootstrap            -> results/drift_stats
-classify_crops.py           zero-shot crop classification, A_c, Δm_c (--bootstrap) -> results/classification
-join_results.py             drift x classification x text-alignment table          -> results/joined
-verify_crop_identity.py     re-encodes every crop and matches it to its cached row -> results/paper_facts
-collect_paper_facts.py      evidence collection for the paper fact sheet           -> results/paper_facts
+experiments/        run from the root as `python -m experiments.<group>.<script>`; CODE_GUIDE.md maps every result to its script
+  paper/            the submitted paper: run_remoteclip_vs_clip, run_xview_vs_visdrone, run_uavid_building, build_crop_manifests,
+                    drift_stats, classify_crops, join_results, verify_crop_identity, collect_paper_facts, paper_facts_extra
+  full_scale/       A1-A5, C2, C3: build_full_pools, encode_full_scale, drift_full_scale, same_domain_baseline, controls_a5,
+                    same_backbone, controls_quality
+  detection/        B1-B5, C1, 8 px: build_detection_sets, run_detectors, eval_detection, sam_pipeline, drift_detection_link,
+                    object_level, rescore_min_size
+  improvement/      Steps 2, 3 and objects vs background: prompt_search, adapter_owl, object_vs_background
 
-November (full scale, controls, detection; see results/NEW_EXPERIMENTS_2026-11.md):
-build_full_pools.py         A1 every eligible GT box in every dataset           -> results/full_scale/pools
-encode_full_scale.py        A2 sample <=5,000 crops per category/domain, encode -> embeddings/full_scale
-drift_full_scale.py         A3 paper claims at full scale and over 20 seeds     -> results/full_scale
-same_domain_baseline.py     A4 noise floor / same platform / cross platform     -> results/full_scale
-controls_a5.py              A5 resolution-matched UAV crops, prompt templates   -> results/full_scale
-build_detection_sets.py     B1 COCO ground truth for the 5 benchmark sets       -> data/processed/detection, results/detection
-run_detectors.py            B2 OWLv2 / Grounding DINO zero-shot detections      -> data/processed/detection/dets
-eval_detection.py           B2/B3 COCO AP, found-vs-named, bootstrap CIs        -> results/detection
-sam_pipeline.py             B4 SAM proposals named by CLIP / RemoteCLIP         -> results/detection
-drift_detection_link.py     B5 drift in OWLv2's space; drift vs detection loss  -> results/detection
-object_level.py             C1 per-object text margin vs detection, size held fixed -> results/detection
-same_backbone.py            C2 CLIP ViT-L/14 vs RemoteCLIP (encode: encode_full_scale.py --model clip_l14) -> results/full_scale
-controls_quality.py         C3 blur / colour matched UAV crops, UAV-donor placebo -> results/full_scale
-rescore_min_size.py         detector scores at 16 px and 8 px minimum box size  -> results/detection
-prompt_search.py            Step 2 better wording, chosen on development images  -> results/detection
-adapter_owl.py              Step 3 score parts, trained head on frozen OWLv2     -> results/detection
-object_vs_background.py     objects vs false alarms, images with the class        -> results/detection
-scripts/plots/              mid-semester plots (yardstick, drift ratio, PCA/t-SNE, % of CLIP)
+scripts/
+  plots/            figures (mid-semester, November, December)
+  audit/            run_checks (self-checks), quoted_numbers (numbers used in the documents)
+  setup/            download_models (pinned weights)
+  make_report_pack.py   zip of results for the report
 
 notebooks/
   01_phase1_reproduction.ipynb    local reproduction of the original cloud Phase-1 experiment
@@ -138,16 +124,16 @@ Checkpoint checksums and dataset revisions are in `results/NEW_EXPERIMENTS_2026-
 
 ## Reproducing
 
-Run everything from the repo root with the `hf` env active. Heavy GPU jobs are plain scripts, not notebooks: an earlier notebook-driven run hung (see `docs/PROJECT_CONTEXT.md` §7b).
+Run everything from the repo root with the `hf` env active. First check the code with `python -m scripts.audit.run_checks`. Heavy GPU jobs are plain scripts, not notebooks: an earlier notebook-driven run hung (see `docs/PROJECT_CONTEXT.md` §7b).
 
 ```
-python run_remoteclip_vs_clip.py        # P1 (fine-tuned arm: notebooks/04_finetune_visdrone_clip.ipynb)
-python run_xview_vs_visdrone.py         # P2
-python run_uavid_building.py            # P3
-python build_crop_manifests.py          # ~25 min, GPU, streams xView
-python drift_stats.py                   # ~13 min, CPU
-python classify_crops.py --bootstrap    # ~7 min
-python join_results.py
+python -m experiments.paper.run_remoteclip_vs_clip        # P1 (fine-tuned arm: notebooks/04_finetune_visdrone_clip.ipynb)
+python -m experiments.paper.run_xview_vs_visdrone         # P2
+python -m experiments.paper.run_uavid_building            # P3
+python -m experiments.paper.build_crop_manifests          # ~25 min, GPU, streams xView
+python -m experiments.paper.drift_stats                   # ~13 min, CPU
+python -m experiments.paper.classify_crops --bootstrap    # ~7 min
+python -m experiments.paper.join_results
 ```
 
 The November full-scale, control and detection runs (commands and run times): [results/NEW_EXPERIMENTS_2026-11.md](results/NEW_EXPERIMENTS_2026-11.md).

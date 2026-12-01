@@ -338,7 +338,7 @@ We rebuilt the comparison properly:
 - **ground-truth** labels and boxes only;
 - no PCA.
 
-`run_remoteclip_vs_clip.py` does this for CLIP and RemoteCLIP. The reusable code went into `src/dataset.py` (crop extraction) and `src/embeddings.py` (model loading and encoding).
+`experiments/paper/run_remoteclip_vs_clip.py` does this for CLIP and RemoteCLIP. The reusable code went into `src/dataset.py` (crop extraction) and `src/embeddings.py` (model loading and encoding).
 
 Practical lesson: GPU-heavy runs hung inside Jupyter but ran at full speed as plain scripts. Since then, heavy jobs are scripts and notebooks only load the saved results.
 
@@ -394,12 +394,12 @@ A teammate wrote a 6-page IEEE paper for RAIT 2027: *"Toward Measuring Visual Dr
   - removing the non-finding "displacement is non-zero";
   - trimming repeated caveats.
 - **`docs/paper/RAIT_PAPER_NEW_RESULTS.md`**: text for four new experiments, run on exactly the same crops and saved embeddings:
-  1. **Crop manifests** (`build_crop_manifests.py`). The original runs hadn't recorded which crop each saved embedding came from. Because cropping is deterministic, we replayed it and wrote, for every row, the source image, box, label and group. We then re-encoded the crops and checked that they matched the saved rows.
-  2. **Permutation tests and bootstrap intervals** (`drift_stats.py`), resampling whole images (Sections 2.8–2.9).
-  3. **Zero-shot crop classification** (`classify_crops.py`), with one fixed prompt for every model and domain (Section 2.10).
+  1. **Crop manifests** (`experiments/paper/build_crop_manifests.py`). The original runs hadn't recorded which crop each saved embedding came from. Because cropping is deterministic, we replayed it and wrote, for every row, the source image, box, label and group. We then re-encoded the crops and checked that they matched the saved rows.
+  2. **Permutation tests and bootstrap intervals** (`experiments/paper/drift_stats.py`), resampling whole images (Sections 2.8–2.9).
+  3. **Zero-shot crop classification** (`experiments/paper/classify_crops.py`), with one fixed prompt for every model and domain (Section 2.10).
   4. **A_c and Δm_c** (Section 2.11). The first draft had defined these but not computed them.
 
-  `join_results.py` puts drift, accuracy and text alignment side by side.
+  `experiments/paper/join_results.py` puts drift, accuracy and text alignment side by side.
 
   We deliberately skipped a multi-seed run before the deadline: the image-level error bars answer the same reviewer question better.
 
@@ -424,8 +424,8 @@ How the paper is organised, and where each piece comes from in the repo:
 |---|---|---|
 | Table I | The three comparison pairs P1–P3 | `src/dataset.py`, `src/crop_sets.py` |
 | Fig. 1 | Pipeline diagram (drawn for the paper) | — |
-| Eqs. (1)–(4) | Centroid, radius, L2/cosine drift, drift ratio, B_c and Y_c | `src/stats.py`, `drift_stats.py` |
-| Eqs. (5)–(6) | a_c, A_c, margin m_c, Δm_c | `classify_crops.py` |
+| Eqs. (1)–(4) | Centroid, radius, L2/cosine drift, drift ratio, B_c and Y_c | `src/stats.py`, `experiments/paper/drift_stats.py` |
+| Eqs. (5)–(6) | a_c, A_c, margin m_c, Δm_c | `experiments/paper/classify_crops.py` |
 | Table II | Drift per category and encoder, with radius | `final_premst_results/results_table.md` |
 | Fig. 2 | Raw L2 and drift ratio as % of CLIP (drawn for the paper) | same numbers as `results_table.md` |
 | Table III | Y_c | `results/drift_stats/drift_stats_table.md` |
@@ -1018,7 +1018,7 @@ These are worth presenting openly. Catching your own mistakes before reporting i
 | 5 | Saved embeddings had no record of which crop they came from | Paper review | Rebuilt crop manifests and verified them row by row | Enabled image-level statistics |
 | 6 | Paper listed the rebuilt environment's versions, not the original's | Fact-checking | Original versions recovered from session logs | Factual fix in the paper |
 | 7 | "Video-sequence resampling" for VisDrone was inaccurate | Checking file-name groups | Called "file-name groups"; only UAVid has true videos | Wording fix, no number changed |
-| 8 | The seed-check script (`verify_drift_seeds.py`) used the leaky checkpoint and all VisDrone images | Technical report audit | Never used for any result; removed in the Nov cleanup | Replaced by `drift_full_scale.py` (20 seeds, held-out checkpoint) |
+| 8 | The seed-check script (`verify_drift_seeds.py`) used the leaky checkpoint and all VisDrone images | Technical report audit | Never used for any result; removed in the Nov cleanup | Replaced by `experiments/full_scale/drift_full_scale.py` (20 seeds, held-out checkpoint) |
 | 9 | Full-scale P2+P3 accuracy compared unbalanced categories with the paper's balanced ones | Numbers didn't match the paper | Balanced accuracy added | Matches the paper (32.6 vs 32.9) |
 | 10 | Shrinking long, thin drone crops gave 3-pixel slivers that crashed the model | Run failure | Short side kept ≥ 16 px, the floor every real crop already meets | Control re-run |
 | 11 | "Detectors are 2–10 times worse overhead" | Recomputed from the AP50 table | Corrected to 1.3–8.1 (OWLv2) and 3.0–28.1 (Grounding DINO) | Docs and figure corrected |
@@ -1058,7 +1058,7 @@ These are worth presenting openly. Catching your own mistakes before reporting i
 | DOTA crops are clumpy (paper: 68–119 images per class, up to 43 crops from one image) | Whole-image resampling; 308–399 images per class in the larger sample | Addressed |
 | Drone vehicles come from VisDrone and buildings from UAVid; the UAVid copy is 960×540, with boxes built from masks | Per-category reporting | Stated |
 | Three duplicate crop pairs from overlapping xView chips | Kept separate | Stated (also in the paper) |
-| JPEG decoding differs slightly from August | Cosine about 0.994–0.997 to the old embeddings | Small next to the reported effects |
+| JPEG decoding differs slightly from August | Median cosine 0.993–0.999 to the old embeddings for VisDrone and xView (DOTA and UAVid identical); a few crops as low as 0.88 | Small next to the reported effects |
 | Centroids describe only the centre of each cloud | Spread-normalised ratio reported alongside | Open |
 
 ---
@@ -1153,18 +1153,20 @@ Crops from the same image share lighting, camera and scene, so they aren't indep
 
 ## 12. Where everything lives
 
+For reviewing the code, use [CODE_GUIDE.md](CODE_GUIDE.md). It links every result to its script and shows where the main ideas are.
+
 | What | Where |
 |---|---|
 | Crop extraction, label mappings, VisDrone split | `src/dataset.py` |
 | Model loading and encoding, fine-tuning helpers | `src/embeddings.py` |
 | Crop lists, tasks and model names for the October analyses | `src/crop_sets.py`, `src/stats.py` |
-| CLIP vs RemoteCLIP, DOTA vs VisDrone | `run_remoteclip_vs_clip.py` → `results/remoteclip_vs_clip/` |
+| CLIP vs RemoteCLIP, DOTA vs VisDrone | `experiments/paper/run_remoteclip_vs_clip.py` → `results/remoteclip_vs_clip/` |
 | Fine-tuning and three-way comparison | `notebooks/04_finetune_visdrone_clip.ipynb` |
-| xView vs VisDrone; UAVid buildings | `run_xview_vs_visdrone.py`, `run_uavid_building.py` → `results/xview_vs_visdrone/` |
-| Crop manifests | `build_crop_manifests.py` → `results/crop_manifests/` |
-| Permutation tests and bootstrap | `drift_stats.py` → `results/drift_stats/` |
-| Crop classification and A_c/Δm_c | `classify_crops.py` → `results/classification/` |
-| Joined table and correlations | `join_results.py` → `results/joined/` |
+| xView vs VisDrone; UAVid buildings | `experiments/paper/run_xview_vs_visdrone.py`, `experiments/paper/run_uavid_building.py` → `results/xview_vs_visdrone/` |
+| Crop manifests | `experiments/paper/build_crop_manifests.py` → `results/crop_manifests/` |
+| Permutation tests and bootstrap | `experiments/paper/drift_stats.py` → `results/drift_stats/` |
+| Crop classification and A_c/Δm_c | `experiments/paper/classify_crops.py` → `results/classification/` |
+| Joined table and correlations | `experiments/paper/join_results.py` → `results/joined/` |
 | Paper figures | `final_premst_results/` (`make_final_figures.py`) |
 | Midsem plots (yardstick, drift ratio, PCA/t-SNE) | `scripts/plots/` → `results/category_yardstick/`, `results/pca_tsne/` |
 | Superseded results (don't cite) | `results/archive/` |
@@ -1176,21 +1178,23 @@ Crops from the same image share lighting, camera and scene, so they aren't indep
 | Midsem material | `docs/midsem/` |
 | How the October numbers were made | `results/NEW_EXPERIMENTS_2026-10.md` |
 | How the November numbers were made (full scale, controls, detection) | `results/NEW_EXPERIMENTS_2026-11.md` |
-| Full-scale box pools, encoding, drift re-test | `src/full_scale.py`, `build_full_pools.py`, `encode_full_scale.py`, `drift_full_scale.py` → `results/full_scale/` |
-| Same-domain baseline; resolution and prompt controls | `same_domain_baseline.py`, `controls_a5.py` → `results/full_scale/` |
-| Detection benchmark and scorer | `src/detection_data.py`, `src/detection_eval.py`, `build_detection_sets.py` |
-| OWLv2 / Grounding DINO runs and scores | `run_detectors.py`, `eval_detection.py` → `results/detection/` |
-| SAM + CLIP / RemoteCLIP detector | `sam_pipeline.py` → `results/detection/` |
-| Drift in OWLv2's space; drift vs detection loss | `drift_detection_link.py` → `results/detection/` |
+| Full-scale box pools, encoding, drift re-test | `src/full_scale.py`, `experiments/full_scale/build_full_pools.py`, `experiments/full_scale/encode_full_scale.py`, `experiments/full_scale/drift_full_scale.py` → `results/full_scale/` |
+| Same-domain baseline; resolution and prompt controls | `experiments/full_scale/same_domain_baseline.py`, `experiments/full_scale/controls_a5.py` → `results/full_scale/` |
+| Detection benchmark and scorer | `src/detection_data.py`, `src/detection_eval.py`, `experiments/detection/build_detection_sets.py` |
+| OWLv2 / Grounding DINO runs and scores | `experiments/detection/run_detectors.py`, `experiments/detection/eval_detection.py` → `results/detection/` |
+| SAM + CLIP / RemoteCLIP detector | `experiments/detection/sam_pipeline.py` → `results/detection/` |
+| Drift in OWLv2's space; drift vs detection loss | `experiments/detection/drift_detection_link.py` → `results/detection/` |
 | November presentation figures | `scripts/plots/make_november_figures.py` → `results/figures_2026-11/` |
-| Object-level margin vs detection (C1) | `object_level.py` → `results/detection/object_level.md`, `object_table.csv.gz` |
-| CLIP ViT-L/14 comparison (C2) | `encode_full_scale.py --model clip_l14`, `same_backbone.py` → `results/full_scale/same_backbone.md` |
-| Detection re-scored at an 8 px minimum | `rescore_min_size.py` → `results/detection/min_size_rescore.md` |
-| Better wording (Step 2) | `prompt_search.py` → `results/detection/step2_prompts.md` |
-| Score parts and trained adapter (Step 3) | `adapter_owl.py`, `src/adapt_data.py`, `src/owl_open.py` → `results/detection/step3_*.md` |
-| Objects against background; images with the class (6.19) | `object_vs_background.py` → `results/detection/object_vs_background.md`, `images_with_class.md` |
+| Object-level margin vs detection (C1) | `experiments/detection/object_level.py` → `results/detection/object_level.md`, `object_table.csv.gz` |
+| CLIP ViT-L/14 comparison (C2) | `experiments/full_scale/encode_full_scale.py --model clip_l14`, `experiments/full_scale/same_backbone.py` → `results/full_scale/same_backbone.md` |
+| Detection re-scored at an 8 px minimum | `experiments/detection/rescore_min_size.py` → `results/detection/min_size_rescore.md` |
+| Better wording (Step 2) | `experiments/improvement/prompt_search.py` → `results/detection/step2_prompts.md` |
+| Score parts and trained adapter (Step 3) | `experiments/improvement/adapter_owl.py`, `src/adapt_data.py`, `src/owl_open.py` → `results/detection/step3_*.md` |
+| Objects against background; images with the class (6.19) | `experiments/improvement/object_vs_background.py` → `results/detection/object_vs_background.md`, `images_with_class.md` |
+| October fact checks (saved 2 Dec) | `experiments/paper/paper_facts_extra.py` → `results/paper_facts/` |
+| Numbers quoted here; self-checks | `scripts/audit/quoted_numbers.py` → `results/quoted_numbers.*`, `scripts/audit/run_checks.py` |
 | Step 0, 2 and 3 figures | `scripts/plots/make_improvement_figures.py` → `results/figures_2026-12/` |
-| Blur / colour control with placebo (C3) | `controls_quality.py` → `results/full_scale/controls_quality.md` |
+| Blur / colour control with placebo (C3) | `experiments/full_scale/controls_quality.py` → `results/full_scale/controls_quality.md` |
 | Environment | `environment.yml`, `requirements.txt` (conda env `hf`, Python 3.9) |
 
 Large files are not in git: `data/`, `embeddings/` and `models/`.
@@ -1220,6 +1224,7 @@ Large files are not in git: `data/`, `embeddings/` and `models/`.
 | 30 Nov | November statements re-checked against the result files; errors corrected; C1 re-run, C3 intervals and 8 px re-scoring (Step 0) |
 | 30 Nov – 1 Dec | Better wording (Step 2); score parts and trained adapter (Step 3); write-up, figures and conclusion (Step 5) |
 | 1 Dec | Objects against background, and images with the class (6.19); conclusion corrected |
+| 2 Dec | Code audit: experiment scripts grouped in `experiments/`, one-off check code saved, `CODE_GUIDE.md` added |
 
 ---
 

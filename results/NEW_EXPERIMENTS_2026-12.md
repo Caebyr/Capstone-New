@@ -1,27 +1,27 @@
 # Improvement steps (30 November – 1 December 2026)
 
-The follow-up in `object_vs_background.py` (end of this file) limits what Step 3's score parts show about AP50.
+The follow-up in `experiments/improvement/object_vs_background.py` (end of this file) limits what Step 3's score parts show about AP50.
 
 Reference text: `PROJECT_EXPLAINED.md`, Sections 6.16–6.19 and 10. GPU: RTX 3050 Laptop (4 GB), batch 1, frozen OWLv2 in fp32; peak GPU memory about 2 GB in the steps that report it.
 
 ## Commands (hf env, from the repo root; `HF_HUB_OFFLINE=1` and `HF_HOME` as in the November notes)
 
 ```
-python rescore_min_size.py                 # Step 0: 16 px and 8 px minimum (CPU, ~50 min)
-python prompt_search.py owl_dev            # Step 2: choose wordings on development images
-python prompt_search.py owl_test
-python prompt_search.py gdino_dev
-python prompt_search.py gdino_test
-python prompt_search.py report
-python adapter_owl.py features             # Step 3: training patches and development features (GPU, ~1 h 45 min)
-python adapter_owl.py diag                 # parts of OWLv2's score
-python adapter_owl.py train                # settings on development images, then 3 seeds (~20 min)
-python adapter_owl.py test                 # benchmark sets, all heads in one pass (~1 h 35 min)
-python adapter_owl.py report               # CPU
-python adapter_owl.py min8                 # overhead sets at 8 px
-python object_vs_background.py features    # cos, shift, scale, box of every patch, all benchmark images (GPU, ~1.5 h; cache embeddings/obj_bg, git-ignored)
-python object_vs_background.py analyse     # ~20 min
-python object_vs_background.py withclass   # CPU, stored detections
+python -m experiments.detection.rescore_min_size                 # Step 0: 16 px and 8 px minimum (CPU, ~50 min)
+python -m experiments.improvement.prompt_search owl_dev            # Step 2: choose wordings on development images
+python -m experiments.improvement.prompt_search owl_test
+python -m experiments.improvement.prompt_search gdino_dev
+python -m experiments.improvement.prompt_search gdino_test
+python -m experiments.improvement.prompt_search report
+python -m experiments.improvement.adapter_owl features             # Step 3: training patches and development features (GPU, ~1 h 45 min)
+python -m experiments.improvement.adapter_owl diag                 # parts of OWLv2's score
+python -m experiments.improvement.adapter_owl train                # settings on development images, then 3 seeds (~20 min)
+python -m experiments.improvement.adapter_owl test                 # benchmark sets, all heads in one pass (~1 h 35 min)
+python -m experiments.improvement.adapter_owl report               # CPU
+python -m experiments.improvement.adapter_owl min8                 # overhead sets at 8 px
+python -m experiments.improvement.object_vs_background features    # cos, shift, scale, box of every patch, all benchmark images (GPU, ~1.5 h; cache embeddings/obj_bg, git-ignored)
+python -m experiments.improvement.object_vs_background analyse     # ~20 min
+python -m experiments.improvement.object_vs_background withclass   # CPU, stored detections
 python scripts/plots/make_improvement_figures.py
 ```
 
