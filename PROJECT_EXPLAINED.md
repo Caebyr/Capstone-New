@@ -8,7 +8,7 @@ This is a plain-English reference for the final presentation, for revision, and 
 
 Numbers come from the result files in `results/`. Where the paper submitted to RAIT 2027 words something differently, the paper's wording wins for the paper, but the numbers here are the same ones.
 
-*Last updated: 1 December 2026. All planned steps are done. **Do not use older copies** (especially those from before 30 November). Start with Section 0.*
+*Last updated: 1 December 2026, second version (adds Section 6.19). All planned steps are done. **Do not use older copies**, including the first 1 December version. Start with Section 0.*
 
 ---
 
@@ -34,7 +34,7 @@ Numbers come from the result files in `results/`. Where the paper submitted to R
 
 ## 0. Read this first: what is ready, what is not
 
-**Everything is now ready to write up.** All planned steps (0, 2, 3 and 5) are done. Zooming in (step 1) and viewing angle (step 4, UAVDT) were not done: write them as future work.
+**Everything is now ready to write up.** All planned steps (0, 2, 3 and 5) are done, plus a check of objects against background (6.19). Zooming in (step 1) and viewing angle (step 4, UAVDT) were not done: write them as future work.
 
 ### 0.1 Ready to write
 
@@ -46,15 +46,16 @@ Numbers come from the result files in `results/`. Where the paper submitted to R
 | Same-platform baseline (A4) | For CLIP B/32 and RemoteCLIP, DOTA–VisDrone drift is no larger than the drift between two overhead datasets; xView–drone drift is larger | 6.9 |
 | Shrinking test (A5) | Shrinking drone crops removes 60–68% of CLIP's xView drift, and 26–54% of the accuracy gap | 6.9 |
 | Prompt test on crops (A5) | RemoteCLIP's overhead accuracy depends strongly on the wording | 6.10 |
-| Detectors (B1–B3) | Lower AP50 overhead in all six categories (OWLv2 large-vehicle: intervals overlap). **Give cars at both 16 px and 8 px** | 6.11 |
+| Detectors (B1–B3) | Lower AP50 overhead in all six categories (OWLv2 large-vehicle: intervals overlap). **Give cars at both 16 px and 8 px.** For OWLv2 on DOTA, also give the result on images that contain the class (6.19) | 6.11, 6.19 |
 | SAM pipeline (B4) | SAM covers a similar share of objects in every set; on xView, few survive naming | 6.11 |
 | OWLv2 boxes; drift vs loss (B5) | A well-overlapping candidate box exists for 88–100% of overhead objects; no drift–loss correlation is significant | 6.12 |
 | Object-level test (C1) | Text alignment goes with detection on drone images, and only in some cases overhead | 6.13 |
 | CLIP ViT-L/14 (C2) | The numbers only, not a cause | 6.14 |
 | Blur and colour test (C3) | After shrinking, overhead-specific colour and blur account for 0 to 4 points of accuracy | 6.15 |
 | **Better wording (Step 2)** | Everyday words raise DOTA–VisDrone AP50 a lot, on both platforms; no gain on xView; satellite wording does not help detectors | 6.16 |
-| **Why OWLv2 scores overhead boxes low (Step 3)** | For small-vehicle, car and truck, mostly the part of the score that does not use the words | 6.17 |
+| **Why OWLv2 scores overhead boxes low (Step 3)** | For small-vehicle, car and truck, mostly the part of the score that does not use the words. This alone does not explain the AP50; write it together with 6.19 | 6.17 |
 | **Trained adapter (Step 3)** | Raises overhead AP50 clearly on DOTA, partly on xView; lowers it on drone images | 6.18 |
+| **Objects against background (new)** | OWLv2 has the right boxes overhead; it ranks them below false alarms. OWLv2's DOTA gap mostly comes from images without vehicles; the xView gap and Grounding DINO's gap do not | 6.19 |
 | Conclusion | Section 10 | 10 |
 
 ### 0.2 What changed since the pack of 30 November
@@ -67,8 +68,21 @@ Numbers come from the result files in `results/`. Where the paper submitted to R
 | "OWLv2 doesn't match overhead objects to the words" | Mostly not the cause (6.17). Say "gives a low final score" |
 | "[PENDING: conclusion]" | Section 10 |
 
+**Also changed since the first 1 December version (the pack without "v2" in its name):**
+
+| If you already wrote... | Change it |
+|---|---|
+| "OWLv2 isn't confident, and that is why overhead AP50 is low" | Low scores alone don't lower AP50; ranking against false alarms does. Use 6.19 |
+| "A word-independent part of the score goes with much of the detection gap" | Use the per-class results in 6.19 |
+| "Detectors are worse overhead in every category" | True on all images. For OWLv2 on DOTA, the gap is no longer clear on images that contain the class (6.19) |
+| The old conclusion (Section 10.1, points 3–5) | Updated |
+| "Adapter: DOTA 42 → 63" | Still correct. Add: on images that contain the class, 53 → 67 (6.19) |
+
 ### 0.3 Do not write
 
+- "Low confidence causes the low overhead AP50" (6.19).
+- "OWLv2 is much worse on DOTA than on drone images" without the result on images that contain the class.
+- "Giving overhead objects drone-like scores would raise AP50 to ..." as if it were achievable: that test uses the labels (6.19).
 - "10 vs 79" for xView cars without the 8 px result (33 vs 70).
 - "2–10 times worse" for detectors. Use the AP50 tables.
 - "28,000 objects" (20,209 different boxes over two tasks), or any C1 number from before 30 November.
@@ -78,6 +92,18 @@ Numbers come from the result files in `results/`. Where the paper submitted to R
 - "Detectors fail overhead because objects are too small in the model's input". For OWLv2 they are not (6.11).
 - "We closed the gap" or "the adapter beats drone performance". It is trained on overhead labels and lowers drone AP50 (6.18).
 - "xView cars" without saying that only large boxes were kept at 16 px (Section 9).
+
+### 0.4 Related work to read before the literature survey
+
+Check each paper yourself before citing it; we read these only in part.
+
+| Paper | Why it matters | In our paper's references? |
+|---|---|---|
+| [Do Open-Vocabulary Detectors Transfer to Aerial Imagery?](https://arxiv.org/abs/2601.22164) (2026) | Closest benchmark: five detectors, including OWLv2 and Grounding DINO, on data that includes DOTA and xView. It reports that synonyms and "aerial view of" wording *lowered* Grounding DINO's F1. Our everyday wording helped on DOTA: explain that the setups differ (80 categories and F1 there; a few classes and AP50 here, and everyday words added to awkward labels). Both studies found that aerial wording doesn't help Grounding DINO | Yes, [2] |
+| [Cross-View Open-Vocabulary Object Detection in Aerial Imagery](https://arxiv.org/abs/2510.03858) (2025) | A trained method for the ground-to-aerial gap, tested on DOTA and VisDrone among others | Yes, [3] |
+| LAE-DINO, "Locate anything on Earth" (AAAI 2025) | A detector trained for overhead images | Yes, [4] |
+| [FLAME](https://arxiv.org/abs/2510.17670) (2025) | Adapts a remote-sensing OWL-ViT v2 with about 30 examples. Different setup: don't compare its numbers with our adapter | No, add it |
+| [UAVBench and UAVIT-1M](https://arxiv.org/abs/2603.14336) (2026) | Measures a satellite–drone gap for whole images; ours is per category | No, add it |
 
 ---
 
@@ -102,7 +128,7 @@ That ability rests on one assumption: the model's internal idea of "car" stays t
 **What we added after the paper (November):**
 
 5. The qualitative findings held when re-tested with up to 5,000 crops per category instead of 300, and in at least 19 of 20 repeated samples.
-6. Real open-vocabulary detectors (OWLv2, Grounding DINO) score lower overhead in all six categories. OWLv2 usually has a well-placed candidate box for an overhead object, but often gives it too low a final score, mostly in the part of the score that does not use the words.
+6. Real open-vocabulary detectors (OWLv2, Grounding DINO) score lower overhead in all six categories. OWLv2 usually has a well-placed candidate box for an overhead object, but ranks it below false alarms. On DOTA, most of OWLv2's gap comes from images that contain no vehicles (6.19).
 7. Two results limit what can be blamed on the platform:
    - For CLIP and RemoteCLIP, DOTA-vs-VisDrone drift is no bigger than the drift between two overhead datasets.
    - In the xView comparisons, much of the drift goes away when drone crops are shrunk to overhead size.
@@ -664,7 +690,7 @@ We tested five templates ("a photo of a {}", "a satellite photo of a {}", "an ae
 
 So "RemoteCLIP recognises worse than CLIP" in the paper is true for the paper's prompt, which the paper itself notes as a limit. The best template was picked by looking at these same results, so the gains are a little optimistic.
 
-### 6.11 Do real detectors do worse overhead? Yes, in all six categories. (READY)
+### 6.11 Do real detectors do worse overhead? Yes, in all six categories, on all images. (READY; read with 6.19)
 
 **What the detectors do.** You give them a whole photo and some words. They draw boxes around what matches and give each box a score. CLIP in the paper was handed a cut-out and asked "what is this?"; a detector must also find the object. We used both detectors as downloaded, with the same words on both platforms.
 
@@ -679,7 +705,7 @@ So "RemoteCLIP recognises worse than CLIP" in the paper is true for the paper's 
 | truck (xView / VisDrone) | 8.1 vs 38.8 | 1.0 vs 27.8 |
 | building (xView / UAVid) | 18.8 vs 33.3 | 10.8 vs 35.0 |
 
-Drone AP50 is 1.3–8.1 times the overhead value for OWLv2, and 3.0–28.1 times for Grounding DINO. The largest ratios come from overhead scores near zero, so the table is clearer than the ratios. OWLv2's large-vehicle intervals overlap (20.6 [13.8, 27.4] vs 27.1 [25.4, 28.9]), so that difference is not clear; the other 11 are.
+Drone AP50 is 1.3–8.1 times the overhead value for OWLv2, and 3.0–28.1 times for Grounding DINO. **These values count all images; for OWLv2 on DOTA the gap depends strongly on images without vehicles (6.19).** The largest ratios come from overhead scores near zero, so the table is clearer than the ratios. OWLv2's large-vehicle intervals overlap (20.6 [13.8, 27.4] vs 27.1 [25.4, 28.9]), so that difference is not clear; the other 11 are.
 
 **The car gap depends heavily on our minimum size.** The table above ignores boxes under 16 px, which leaves only 1,475 xView cars. Re-scoring the same detections with an 8 px minimum (31,942 xView cars):
 
@@ -860,6 +886,8 @@ OWLv2's score is built as: (match with the words + **shift**) × **scale**. The 
 
 **Plain words:** the overhead car's match with "car" is about as strong as the drone car's, but OWLv2 is much less sure that anything is there. This corrects our earlier explanation that it "doesn't match overhead objects to the words".
 
+**A low score is not yet a low AP50.** AP50 only depends on the *order* of the boxes: if every box scored lower by the same amount, AP50 would not change (checked: 0.0 in every class). Section 6.19 tests whether objects lose to background.
+
 **Limits:** medians only, no intervals, development images, OWLv2 only. It says nothing about why the shift and scale are lower (size, detail, viewpoint or training data).
 
 ### 6.18 Does a small trained adapter help? Yes overhead, but it hurts drone images. (READY)
@@ -884,6 +912,62 @@ OWLv2's score is built as: (match with the words + **shift**) × **scale**. The 
 
 **Limits:** OWLv2 only. The best settings were at the edge of what we tried (longest training, highest learning rate), so it may be under-tuned. xView train and test chips may come from the same places; DOTA has a clean scene split, so the DOTA result is the stronger one. VisDrone training and test images share file-name groups.
 
+**On images that contain the class** (6.19), the adapter still beats better wording: DOTA +14.8 [8.1, 20.6] (52.5 → 67.3), xView +5.9 [3.8, 7.9] (18.5 → 24.4).
+
+### 6.19 Do overhead objects lose to background? Yes, and empty images matter. (READY)
+
+**Why we did this:** 6.17 showed low scores, but not that they cause the low AP50. Here we use the test images, OWLv2, "a photo of a ...", and NMS 0.5 (the same starting point as the adapter). The run reproduces the stored AP50 to within 0.03 points. Tests marked † use the true labels, so they only show what an error costs. **They are not achievable results.**
+
+**1. OWLv2 has the right boxes. What fails is ranking them above false alarms.**
+
+| Mean AP50 | DOTA | VisDrone | xView | VisDrone + UAVid |
+|---|---|---|---|---|
+| as it is | 30.7 | 43.1 | 12.6 | 51.0 |
+| † false boxes away from any object removed | 62.7 | 49.5 | 23.2 | 58.3 |
+| † names corrected | 39.6 | 71.1 | 23.9 | 62.7 |
+| † correct boxes ranked first | 83.2 | 64.4 | 56.2 | 78.0 |
+| † names corrected, then ranked first | 93.1 | 88.1 | 78.5 | 88.6 |
+
+- With names and order fixed, overhead reaches 93 (DOTA) and 79 (xView). Good boxes are mostly there. The exceptions are xView cars (72) and buildings (75).
+- On **DOTA**, false boxes away from any object cost 32 points, against 6 on VisDrone. Naming errors are a *drone* problem in this task (28 points against 9).
+- On **xView**, no single kind of error explains the gap. Fixing names helps about as much on both sides (+11 and +12).
+- **The strongest false boxes (as many as there are objects) typically score above the true objects overhead, in all six classes.** On drone images the true object scores higher for small-vehicle, large-vehicle, car and bus. When half the xView cars have been found there are 21 false boxes per true one, against 0.07 on VisDrone.
+
+**2. Images without the class matter a lot on DOTA.** 135 of the 284 DOTA tiles contain no small vehicle, while almost every VisDrone photo contains one. Such images give false alarms but no objects. Counting only images that contain the class:
+
+| Mean AP50, overhead vs drone | All images: gap | Images with the class: gap |
+|---|---|---|
+| OWLv2, DOTA–VisDrone | 30.7 vs 43.1: +12.4 [6.6, 16.8] | 42.6 vs 43.4: **+0.9 [−5.0, 5.2]** |
+| OWLv2 with better wording, DOTA–VisDrone | 42.3 vs 53.7: +11.4 [5.2, 16.7] | 52.5 vs 53.9: **+1.4 [−4.1, 6.0]** |
+| Grounding DINO, DOTA–VisDrone | 9.9 vs 39.4: +29.5 [27.0, 31.6] | 17.1 vs 41.2: +24.1 [20.6, 26.9] |
+| OWLv2, xView task | 12.6 vs 51.0: +38.4 [36.4, 40.3] | 17.7 vs 53.0: +35.3 [32.8, 37.3] |
+| Grounding DINO, xView task | 4.6 vs 40.7: +36.1 [34.4, 37.7] | 8.2 vs 44.2: +36.0 [34.2, 37.7] |
+
+- **OWLv2's mean DOTA–VisDrone gap is not clear once empty images are left out.** With better wording, small-vehicle still shows one (+9.1 [2.6, 14.8]).
+- **The xView gap, and Grounding DINO's gap, remain large.**
+- Neither version is "the true one". A user searching large areas does see empty images. Give both.
+
+**3. Does the score part from 6.17 explain the AP50?** We gave overhead *objects* the typical drone values of one part, leaving the background as it was (†):
+
+| AP50 | Overhead | † drone-like shift and scale | † drone-like text match | Drone |
+|---|---|---|---|---|
+| small-vehicle | 38.9 | **73.6** | 44.3 | 59.0 |
+| car | 10.4 | **39.1** | 17.3 | 78.5 |
+| truck | 8.2 | **29.4** | 11.0 | 39.0 |
+| large-vehicle | 22.5 | 57.6 | 63.4 | 27.3 |
+| bus | 6.7 | 13.5 | **33.7** | 52.7 |
+| building | 24.9 | 16.7 | 26.2 | 33.8 |
+
+- **Small-vehicle, car and truck: shift and scale matter most,** as 6.17 suggested. Even in this best case, cars reach 39 and not 79. Giving the background its drone-like values too still leaves a clear gain (small-vehicle 59.9, car 38.4, truck 23.4).
+- **Bus: mostly the text match. Large-vehicle: both. Building: neither explains the gap.**
+- **Shift and scale are still useful.** Ranking by the text match alone lowers AP50 on both sides and leaves the xView gap at 35.1 (from 38.4). So dropping them is not a fix: overhead background also matches the words strongly (for cars, false boxes 0.313, true cars 0.279).
+
+**Plain words:** overhead, OWLv2 usually draws a box around the car, but it also sees "cars" in things that are not, and is more sure about those. On DOTA many of them are in pictures with no vehicles at all.
+
+**Analogy:** in a contest, low marks for everyone don't change the ranking. The problem overhead is that some wrong entries get higher marks than the right ones.
+
+**Limits:** OWLv2 for parts 1 and 3; medians, not matched image by image; xView "background" may include vehicles that were never labelled; swaps and corrections use labels; the 16 px minimum applies; one kind of drone image per task.
+
 ---
 
 ## 7. What we can and cannot claim
@@ -900,14 +984,17 @@ OWLv2's score is built as: (match with the words + **shift**) × **scale**. The 
 | More drift predicts more loss | **Not supported** (four categories) | No significant link, for detection loss too (six categories) |
 | The drift is caused by the platform | **Not claimed**: the paper says "associated with the domain change" | P1 drift is no larger than a change of dataset (CLIP B/32, RemoteCLIP). xView drift is larger, and much of it goes with object size and detail |
 | The drift is caused by altitude or viewing angle | **Not claimed** | Not tested |
-| Detectors do worse overhead | **Not tested** | **Supported**: lower AP50 in all six categories, both detectors (OWLv2 large-vehicle not clearly). The size of the car gap depends on the minimum box size |
+| Detectors do worse overhead | **Not tested** | **Supported on all images**: lower AP50 in all six categories, both detectors (OWLv2 large-vehicle not clearly). The car gap depends on the minimum box size. **OWLv2's DOTA gap is not clear on images that contain the class** (6.19) |
+| OWLv2 fails overhead because it has no good box | **Not tested** | **Not supported**: with names and ranking fixed it reaches 93 (DOTA) and 79 (xView) (6.19) |
+| OWLv2 ranks overhead objects below false alarms | **Not tested** | **Supported** (6.19) |
 | OWLv2 usually has a well-overlapping box overhead | **Not tested** | **Supported**, with a generous test (6.12) |
 | Objects get lost when regions are named | **Not tested** | **Supported on xView** with our SAM pipeline; mixed on DOTA |
 | Text alignment goes with detection, object by object | **Not tested** | **Supported on drone images; mixed overhead** (3 of 8 cases). It does not account for the overhead penalty (6.13) |
 | Blur or overhead colours explain the remaining gap | **Not tested** | **Not supported**: 0 to 4 points (6.15). Blur untested for cars and trucks |
 | Better wording improves overhead detection | **Not tested** | **Supported** for DOTA (both detectors), on drone images too; no gain on xView (6.16) |
 | A small trained adapter improves overhead detection | **Not tested** | **Supported** on DOTA (+20.9 points over better wording); partly on xView (cars at 8 px get worse). It harms drone images (6.18) |
-| OWLv2's low overhead score comes from a weak match with the words | Suggested in our earlier notes | **Mostly not**: for small-vehicle, car and truck it is the word-independent shift and scale (6.17) |
+| OWLv2's low overhead score comes from a weak match with the words | Suggested in our earlier notes | **Mostly not** for small-vehicle, car and truck (word-independent shift and scale, 6.17; AP50 agrees, 6.19). **Yes for bus; partly for large-vehicle** |
+| Low confidence alone lowers overhead AP50 | Suggested in our first 1 December version | **Not supported**: the order against background decides (6.19) |
 
 **Words to avoid:**
 - "Detection accuracy" for the classification results. Say "ground-truth crop classification". Detection results use AP50.
@@ -944,6 +1031,8 @@ These are worth presenting openly. Catching your own mistakes before reporting i
 | 18 | "Overhead objects are too small for the detector" | Measuring size in OWLv2's input: 32 px overhead vs 20 px drone | Withdrawn; lack of real detail is an untested possibility | Corrected here |
 | 19 | "10 vs 79" for xView cars came partly from keeping only 3.9% of them (16 px minimum) | Re-scoring at 8 px | Both sizes reported: 33 vs 70 at 8 px (OWLv2) | The headline gap shrinks |
 | 20 | "OWLv2 scores overhead boxes low because it doesn't match them to the words" | Taking the score apart (6.17) | Mostly the word-independent part | Corrected; OWLv2's match with the object's own word is nearly the same for small-vehicle, car and truck |
+| 21 | "OWLv2 isn't confident overhead" offered as the reason for low AP50 | AP50 depends only on ranking; objects had not been compared with background | Object-vs-background test added (6.19) | Reason restated: objects rank below false alarms |
+| 22 | Detector gap on DOTA reported without saying that half the tiles contain no vehicles | Same test | Both versions reported (6.19) | OWLv2's DOTA gap is not clear on images that contain the class |
 
 ---
 
@@ -952,6 +1041,7 @@ These are worth presenting openly. Catching your own mistakes before reporting i
 | Limitation | What we did | Status |
 |---|---|---|
 | **16 px minimum size.** It keeps 76–90% of DOTA and VisDrone boxes but only 4.9% of xView train cars (3.9% in validation), and 41–54% of xView buses and trucks | Detectors re-scored at 8 px (6.11): the car gap shrinks, other categories barely change. The crop results (drift, naming) still use 16 px | Partly addressed |
+| **Empty images.** AP50 depends on how many images without the class a set has. DOTA and xView have many, VisDrone almost none | Detectors re-scored on images that contain the class (6.19). The found and named rates, C1 and the crop results count objects only, so they are not affected; the SAM pipeline's AP50 was not re-scored | Partly addressed |
 | **Domain equals dataset.** Sensor, resolution, location, year and labelling change together with platform | Same-platform baseline and shrinking test (6.9) | Partly addressed; causes not separated |
 | Viewing angle and altitude | None of our data separates them | Open; UAVDT is future work |
 | Category definitions differ between datasets | Per-category reporting; matches called approximate | Stated |
@@ -981,13 +1071,13 @@ We asked whether vision-language models place the same object category in the sa
 
 1. **The categories move.** Every qualitative claim of our paper held with up to 5,000 crops per category and domain and in at least 19 of 20 repeated samples.
 2. **What moves them is only partly the platform.** For CLIP B/32 and RemoteCLIP, DOTA–VisDrone drift is no larger than the drift between two overhead datasets. For xView, much of the drift goes away when drone crops are shrunk to overhead size. Sensor, location, labelling and viewing angle remain mixed together.
-3. **The loss appears in real detectors too.** OWLv2 and Grounding DINO score lower overhead in all six categories, though the size of the car gap depends strongly on the minimum box size.
-4. **For OWLv2, the low scores are mostly not about the words.** A suitable box usually exists, and for small vehicles, cars and trucks its match with its own word is almost as strong as on drone images. What drops is a word-independent part of the score. Drift size is not a reliable predictor of detection loss.
+3. **The loss appears in real detectors too, though its size depends on how it is measured.** OWLv2 and Grounding DINO score lower overhead in all six categories on all images. The car gap depends strongly on the minimum box size. On images that contain the class, OWLv2's DOTA gap is no longer clear, while the xView gap and Grounding DINO's gap remain large.
+4. **For OWLv2, the main problem is ranking, not missing boxes.** A suitable box usually exists overhead, but false alarms often score higher. For small vehicles, cars and trucks, a word-independent part of the score is the larger factor; for buses, the match with the word. Drift size is not a reliable predictor of detection loss.
 5. **Overhead detection can be improved.**
    - Everyday wording raises DOTA–VisDrone AP50 by about 12–14 points overhead, at no cost, but helps drone images about as much.
-   - A small adapter trained on overhead images raises DOTA AP50 from 42 to 63 and part of xView, but harms drone images. It is useful when the image type is known.
+   - A small adapter trained on overhead images raises DOTA AP50 from 42 to 63 (53 to 67 on images that contain the class) and part of xView, but harms drone images. It is useful when the image type is known.
 
-**In one sentence:** the category drift we measured is real, but it does not by itself explain the overhead–drone gap. In our tests object size and detail go with much of the crop gap, and for OWLv2 a word-independent part of the score goes with much of the detection gap. A small adapter clearly raises overhead detection on DOTA, but it is specific to overhead images.
+**In one sentence:** the category drift we measured is real, but it does not by itself explain the overhead–drone gap. In our tests object size and detail go with much of the crop gap, and for OWLv2 the detection gap is mostly a ranking problem, with false alarms scoring above true objects and, on DOTA, many of them on images without vehicles. A small adapter clearly raises overhead detection on DOTA, but it is specific to overhead images.
 
 ### 10.2 What we did not do
 
@@ -999,7 +1089,7 @@ We asked whether vision-language models place the same object category in the sa
 
 ### 10.3 Future work
 
-Zooming and slicing; viewing angle and altitude; an adapter trained on both domains or chosen per image; a minimum box size matched to each dataset; a remote-sensing model not trained on our datasets; measures of cloud shape.
+Reducing false alarms on empty images; zooming and slicing; viewing angle and altitude; an adapter trained on both domains or chosen per image; a minimum box size matched to each dataset; a remote-sensing model not trained on our datasets; measures of cloud shape.
 
 ---
 
@@ -1018,7 +1108,10 @@ Not necessarily. Part of its lower drift is tighter clustering. In the paper, af
 The paper didn't; it tested ground-truth crop classification. Since then we have run OWLv2, Grounding DINO, and SAM regions named by CLIP or RemoteCLIP. OWLv2 and Grounding DINO score lower overhead in all six categories.
 
 **"Why do models fail on overhead images?"**
-We know part of it. OWLv2 usually has a well-placed candidate box but gives it a low final score. For small vehicles, cars and trucks that is mostly a part of the score that doesn't use the words, not a weak match with the words (6.17). On xView, our SAM pipeline outlines a similar share of objects but loses most at naming. In the crop tests, much of the xView drift, and between a quarter and a half of the accuracy gap, goes with smaller, less detailed objects. We have not isolated the rest: sensor, location, labelling and viewing angle all change together.
+We know part of it. OWLv2 usually has a well-placed box overhead, but ranks it below false alarms (6.19). For small vehicles, cars and trucks, that is more about a part of the score that doesn't use the words than about the words; for buses it is the words. On DOTA many of the false alarms are on images with no vehicles. On xView, our SAM pipeline outlines a similar share of objects but loses most at naming. In the crop tests, much of the xView drift, and between a quarter and a half of the accuracy gap, goes with smaller, less detailed objects. We have not isolated the rest: sensor, location, labelling and viewing angle all change together.
+
+**"Is the DOTA gap real, or just because many DOTA tiles are empty?"**
+For OWLv2, mostly the second: on images that contain the class the mean gap is +0.9 [−5.0, 5.2], not clear. For Grounding DINO (+24) and for xView (+35 for OWLv2), the gap remains. We report both versions.
 
 **"How did you try to improve it, and did it work?"**
 Two ways. Everyday wording (for example "car" instead of "small vehicle") raised DOTA–VisDrone AP50 by about 12–14 points overhead, and about as much on drone images. A small adapter trained on overhead images raised DOTA from 42 to 63, but lowered drone AP50, so it only suits images known to be overhead. Zooming in and viewing angle are future work.
@@ -1027,7 +1120,7 @@ Two ways. Everyday wording (for example "car" instead of "small vehicle") raised
 No. It was trained on DOTA scenes and xView train chips outside the test sets, and its settings were chosen on separate development images. DOTA's split is by scene; xView chips can't be separated by scene, so some locations may overlap.
 
 **"Why does the adapter hurt drone images?"**
-We have not isolated it. It was fitted to overhead images, including a correction to OWLv2's word-independent score, which is what differs between the platforms (6.17). We would train one for both domains, or pick by image type, next.
+We have not isolated it. It was fitted to overhead images, including a correction to OWLv2's word-independent score, one of the parts that differ between the platforms (6.17, 6.19). We would train one for both domains, or pick by image type, next.
 
 **"Can you say altitude causes the drift?"**
 No. We did not test it, and the paper doesn't claim it. The datasets differ in sensor, resolution, location and labelling as well. For CLIP B/32 and RemoteCLIP, DOTA–VisDrone drift is no larger than DOTA–xView drift, and both of those are overhead.
@@ -1095,6 +1188,7 @@ Crops from the same image share lighting, camera and scene, so they aren't indep
 | Detection re-scored at an 8 px minimum | `rescore_min_size.py` → `results/detection/min_size_rescore.md` |
 | Better wording (Step 2) | `prompt_search.py` → `results/detection/step2_prompts.md` |
 | Score parts and trained adapter (Step 3) | `adapter_owl.py`, `src/adapt_data.py`, `src/owl_open.py` → `results/detection/step3_*.md` |
+| Objects against background; images with the class (6.19) | `object_vs_background.py` → `results/detection/object_vs_background.md`, `images_with_class.md` |
 | Step 0, 2 and 3 figures | `scripts/plots/make_improvement_figures.py` → `results/figures_2026-12/` |
 | Blur / colour control with placebo (C3) | `controls_quality.py` → `results/full_scale/controls_quality.md` |
 | Environment | `environment.yml`, `requirements.txt` (conda env `hf`, Python 3.9) |
@@ -1125,6 +1219,7 @@ Large files are not in git: `data/`, `embeddings/` and `models/`.
 | 26 Nov | Object-level margin test (C1); CLIP ViT-L/14 same-backbone control (C2); blur / colour control with placebo (C3); RemoteCLIP training-data overlap documented |
 | 30 Nov | November statements re-checked against the result files; errors corrected; C1 re-run, C3 intervals and 8 px re-scoring (Step 0) |
 | 30 Nov – 1 Dec | Better wording (Step 2); score parts and trained adapter (Step 3); write-up, figures and conclusion (Step 5) |
+| 1 Dec | Objects against background, and images with the class (6.19); conclusion corrected |
 
 ---
 
@@ -1161,8 +1256,8 @@ RULES
 1. Copy numbers exactly. After each number, add its source in brackets, for example
    [PE 6.11] or [Paper, Table II]. I will remove these at the end.
 2. Do not invent numbers, results, citations, dates, or details of what we did.
-   For related work, cite only references that appear in the paper, or write
-   [CITATION NEEDED].
+   For related work, cite only references that appear in the paper or in Section 0.4
+   (marked [CHECK PAPER]), or write [CITATION NEEDED].
 3. Keep the paper's results (300 crops per category and domain) separate from the
    November results (up to 5,000). Say which one each number comes from.
 4. Use "cross-domain drift" or "associated with the change of domain". Do not say
@@ -1171,10 +1266,12 @@ RULES
    AP50 only for OWLv2, Grounding DINO and the SAM pipeline.
 6. State the important limits where the result appears, especially: the 16 px
    minimum keeps only about 4-5% of xView cars, so always give detector results for
-   cars at both 16 px and 8 px; platform changes together with
+   cars at both 16 px and 8 px; OWLv2's DOTA gap must be given on all images and on
+   images that contain the class (6.19); platform changes together with
    dataset; correlations use few categories; RemoteCLIP trained on DOTA and VisDrone;
    the fine-tuned model's test images share file-name groups with its training images.
 7. Base the conclusion on Section 10.1. Do not make it stronger: no "closed the gap",
+   no "low confidence causes the low AP50",
    no cause that we did not test.
 8. Write in clear, formal academic English. Explain each technical term once.
    Use our own explanations; do not copy sentences from other papers.
@@ -1188,7 +1285,8 @@ SUGGESTED CHAPTERS
 6. Results I: the submitted paper
 7. Results II: larger samples, baseline, shrinking and prompt tests
 8. Results III: detection
-9. Improvement experiments (6.16 wording, 6.17 score parts, 6.18 adapter)
+9. Improvement experiments (6.16 wording, 6.17 score parts, 6.18 adapter),
+   and 6.19 objects against background
 10. Limitations, mistakes found and corrected
 11. Conclusion and future work (Section 10)
 

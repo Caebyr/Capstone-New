@@ -33,7 +33,7 @@ We measure how far a category's embedding centroid moves between overhead imager
 
 **Improvement steps** (30 Nov – 1 Dec; [results/NEW_EXPERIMENTS_2026-12.md](results/NEW_EXPERIMENTS_2026-12.md)):
 - Everyday wording raises DOTA–VisDrone AP50 on both platforms; no gain on xView.
-- OWLv2's low overhead score is mostly its word-independent shift and scale for small-vehicle, car and truck.
+- OWLv2's low overhead score is mostly its word-independent shift and scale for small-vehicle, car and truck; AP50 is limited by ranking against false alarms, and on DOTA many of those are on images without vehicles (`PROJECT_EXPLAINED.md` §6.19).
 - An adapter trained on overhead images raises DOTA mean AP50 from 42 to 63 and lowers drone AP50; mixed on xView.
 
 Conclusion and future work: `PROJECT_EXPLAINED.md` §10. Not done: zooming, viewing angle (UAVDT).
@@ -82,6 +82,7 @@ controls_quality.py         C3 blur / colour matched UAV crops, UAV-donor placeb
 rescore_min_size.py         detector scores at 16 px and 8 px minimum box size  -> results/detection
 prompt_search.py            Step 2 better wording, chosen on development images  -> results/detection
 adapter_owl.py              Step 3 score parts, trained head on frozen OWLv2     -> results/detection
+object_vs_background.py     objects vs false alarms, images with the class        -> results/detection
 scripts/plots/              mid-semester plots (yardstick, drift ratio, PCA/t-SNE, % of CLIP)
 
 notebooks/

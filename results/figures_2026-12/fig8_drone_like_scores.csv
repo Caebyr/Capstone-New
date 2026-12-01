@@ -1,0 +1,25 @@
+task,class,variant,AP50,ci_lo,ci_hi
+D1,small-vehicle,overhead,38.9,33.7,45.7
+D1,large-vehicle,overhead,22.5,16.1,30.3
+D2,car,overhead,10.4,8.3,12.7
+D2,bus,overhead,6.7,4.7,9.8
+D2,truck,overhead,8.2,6.6,10.1
+D2,building,overhead,24.9,23.9,26.0
+D1,small-vehicle,"overhead, drone-like text match",44.3,38.7,51.7
+D1,large-vehicle,"overhead, drone-like text match",63.4,54.6,71.3
+D2,car,"overhead, drone-like text match",17.3,14.3,20.4
+D2,bus,"overhead, drone-like text match",33.7,28.1,40.2
+D2,truck,"overhead, drone-like text match",11.0,9.0,13.4
+D2,building,"overhead, drone-like text match",26.2,25.3,27.4
+D1,small-vehicle,"overhead, drone-like shift and scale",73.6,68.3,80.3
+D1,large-vehicle,"overhead, drone-like shift and scale",57.6,47.1,66.7
+D2,car,"overhead, drone-like shift and scale",39.1,35.1,43.9
+D2,bus,"overhead, drone-like shift and scale",13.5,9.0,19.5
+D2,truck,"overhead, drone-like shift and scale",29.4,25.8,32.8
+D2,building,"overhead, drone-like shift and scale",16.7,15.9,17.7
+D1,small-vehicle,drone (UAV),59.0,57.7,60.3
+D1,large-vehicle,drone (UAV),27.3,25.5,29.2
+D2,car,drone (UAV),78.5,77.4,79.6
+D2,bus,drone (UAV),52.7,48.4,57.0
+D2,truck,drone (UAV),39.0,35.8,42.4
+D2,building,drone (UAV),33.8,30.4,37.4

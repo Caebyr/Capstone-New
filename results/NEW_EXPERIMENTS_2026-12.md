@@ -1,6 +1,8 @@
 # Improvement steps (30 November – 1 December 2026)
 
-Reference text: `PROJECT_EXPLAINED.md`, Sections 6.16–6.18 and 10. GPU: RTX 3050 Laptop (4 GB), batch 1, frozen OWLv2 in fp32; peak GPU memory about 2 GB in the steps that report it.
+The follow-up in `object_vs_background.py` (end of this file) limits what Step 3's score parts show about AP50.
+
+Reference text: `PROJECT_EXPLAINED.md`, Sections 6.16–6.19 and 10. GPU: RTX 3050 Laptop (4 GB), batch 1, frozen OWLv2 in fp32; peak GPU memory about 2 GB in the steps that report it.
 
 ## Commands (hf env, from the repo root; `HF_HUB_OFFLINE=1` and `HF_HOME` as in the November notes)
 
@@ -17,6 +19,9 @@ python adapter_owl.py train                # settings on development images, the
 python adapter_owl.py test                 # benchmark sets, all heads in one pass (~1 h 35 min)
 python adapter_owl.py report               # CPU
 python adapter_owl.py min8                 # overhead sets at 8 px
+python object_vs_background.py features    # cos, shift, scale, box of every patch, all benchmark images (GPU, ~1.5 h; cache embeddings/obj_bg, git-ignored)
+python object_vs_background.py analyse     # ~20 min
+python object_vs_background.py withclass   # CPU, stored detections
 python scripts/plots/make_improvement_figures.py
 ```
 
@@ -53,4 +58,13 @@ xView car AP50, overhead / UAV: OWLv2 10.3 / 78.5 (16 px), 32.7 / 70.4 (8 px); G
 
 ## Figures (`results/figures_2026-12/`, each with a CSV)
 
-fig5 wording and adapter; fig6 score parts; fig7 car AP50 at 16 px and 8 px.
+fig5 wording and adapter; fig6 score parts; fig7 car AP50 at 16 px and 8 px; fig8 overhead AP50 with drone-like score parts (uses labels); fig9 all images vs images with the class.
+
+## Objects against background (`results/detection/object_vs_background.md`, `images_with_class.md`)
+
+OWLv2, "a photo of a", NMS 0.5, benchmark images; the full run reproduces the stored AP50 within 0.03 points; lowering every logit equally changes AP50 by 0.0.
+
+- With names corrected and correct boxes ranked first (uses labels): D1 93.1 overhead / 88.1 UAV; D2 78.5 / 88.6. Ranking, not boxes, is the main limit.
+- Images that contain the class only: OWLv2 D1 gap 12.4 [6.6, 16.8] → 0.9 [−5.0, 5.2]; Grounding DINO D1 29.5 → 24.1; OWLv2 D2 38.4 → 35.3; Grounding DINO D2 36.1 → 36.0. Adapter minus wording: D1 +14.8 [8.1, 20.6], D2 +5.9 [3.8, 7.9].
+- Objects given drone-like shift and scale (uses labels): small-vehicle 38.9 → 73.6, car 10.4 → 39.1, truck 8.2 → 29.4; text match instead: 44.3, 17.3, 11.0. Bus: 13.5 vs 33.7 (text match). Building: no gain from shift and scale.
+- Ranking by text match alone lowers AP50 on both sides; D2 gap 35.1.

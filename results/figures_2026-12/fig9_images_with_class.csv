@@ -1,0 +1,25 @@
+task,detector,variant,AP50,ci_lo,ci_hi
+D1,"OWLv2, photo of a","Overhead, all images",30.7,26.2,36.4
+D1,"OWLv2, better wording","Overhead, all images",42.3,37.2,48.5
+D1,Grounding DINO (B2),"Overhead, all images",9.9,8.2,12.2
+D1,"OWLv2, photo of a","Overhead, images with the class",42.6,38.4,48.0
+D1,"OWLv2, better wording","Overhead, images with the class",52.5,48.0,57.9
+D1,Grounding DINO (B2),"Overhead, images with the class",17.1,14.7,20.3
+D1,"OWLv2, photo of a","UAV, all images",43.1,42.0,44.4
+D1,"OWLv2, better wording","UAV, all images",53.7,52.6,55.1
+D1,Grounding DINO (B2),"UAV, all images",39.4,38.1,40.6
+D1,"OWLv2, photo of a","UAV, images with the class",43.4,42.3,44.7
+D1,"OWLv2, better wording","UAV, images with the class",53.9,52.8,55.3
+D1,Grounding DINO (B2),"UAV, images with the class",41.2,39.8,42.4
+D2,"OWLv2, photo of a","Overhead, all images",12.6,11.7,13.7
+D2,"OWLv2, better wording","Overhead, all images",13.3,12.3,14.5
+D2,Grounding DINO (B2),"Overhead, all images",4.6,4.3,5.1
+D2,"OWLv2, photo of a","Overhead, images with the class",17.7,16.3,19.5
+D2,"OWLv2, better wording","Overhead, images with the class",18.5,17.0,20.3
+D2,Grounding DINO (B2),"Overhead, images with the class",8.2,7.4,9.1
+D2,"OWLv2, photo of a","UAV, all images",51.0,49.4,52.7
+D2,"OWLv2, better wording","UAV, all images",51.4,49.7,53.1
+D2,Grounding DINO (B2),"UAV, all images",40.7,39.0,42.4
+D2,"OWLv2, photo of a","UAV, images with the class",53.0,51.4,54.7
+D2,"OWLv2, better wording","UAV, images with the class",53.4,51.8,55.1
+D2,Grounding DINO (B2),"UAV, images with the class",44.2,42.4,45.8
