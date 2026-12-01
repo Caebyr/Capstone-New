@@ -298,6 +298,19 @@ def write_md(R):
             for k, v in T["claims_full"].items():
                 L.append(f"| {k} | {'yes' if v else '**no**'} | {sum(s['claims'][k] for s in T['seeds'])}/{len(T['seeds'])} |")
         L.append("")
+    L += ["", "## Note on FULL accuracy", "",
+          'FULL "acc" above pools all cached crops, so classes count in proportion to their crop numbers (e.g. 3,455 xView buses, 1,199 UAVid buildings). '
+          "The paper's design is balanced (300 per class); the SEEDS columns follow it. Balanced accuracy (mean per-class recall) at FULL scale:", "",
+          "| Task | Model | Balanced acc overhead / UAV (%) | Gap (pp) | Paper |", "|---|---|---|---|---|"]
+    paper = {("P1", "finetuned"): "84.8 / 84.2", ("P2+P3", "clip"): "32.9 / 60.2", ("P2+P3", "remoteclip"): "27.3 / 51.8"}
+    for task in ("P1", "P2+P3"):
+        for m, c in R["tasks"][task]["classification_full"].items():
+            o, u = (100 * float(np.mean([v["recall"] for v in c[d]["per_category"].values()])) for d in ("overhead", "uav"))
+            L.append(f"| {task} | {MODEL_NAMES[m]} | {o:.1f} / {u:.1f} | {o - u:+.1f} | {paper.get((task, m), '—')} |")
+    n = {m: {k: int(v) for k, v in c["overhead"]["pred_counts_on_vehicles"].items()} for m, c in R["tasks"]["P2+P3"]["classification_full"].items()}
+    tot = sum(n["clip"].values())
+    L += ["", f"Overhead vehicle predictions at FULL scale: CLIP labels {n['clip']['car']:,} of {tot:,} overhead vehicles \"car\"; "
+          f"RemoteCLIP labels {n['remoteclip']['building']:,} of {tot:,} \"building\" (paper: 813 / 839 of 900)."]
     with open(f"{OUT}/drift_full_scale.md", "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
 

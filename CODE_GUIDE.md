@@ -36,7 +36,7 @@ Each script starts with a description, its commands and the files it writes. Unt
 | | Is the drift larger than chance? | [drift_stats.py](experiments/paper/drift_stats.py) | `results/drift_stats/` |
 | | Does recognition drop? Text alignment | [classify_crops.py](experiments/paper/classify_crops.py) | `results/classification/` |
 | | Drift and recognition side by side | [join_results.py](experiments/paper/join_results.py) | `results/joined/` |
-| | Facts checked for the paper | [collect_paper_facts.py](experiments/paper/collect_paper_facts.py), [paper_facts_extra.py](experiments/paper/paper_facts_extra.py) | `results/paper_facts/` |
+| | Facts checked for the paper | [collect_paper_facts.py](experiments/paper/collect_paper_facts.py), [paper_facts_extra.py](experiments/paper/paper_facts_extra.py), [paper_fact_tables.py](experiments/paper/paper_fact_tables.py) | `results/paper_facts/`; Section D of `docs/paper/PROJECT_FACTS_FOR_PAPER.md` |
 | **Larger samples** | | | |
 | A1 | Every usable box | [build_full_pools.py](experiments/full_scale/build_full_pools.py) | `results/full_scale/pools/` |
 | A2 | Up to 5,000 crops per category | [encode_full_scale.py](experiments/full_scale/encode_full_scale.py) | `embeddings/full_scale/`, manifests in `results/full_scale/` |
@@ -111,6 +111,6 @@ Detection and improvement results are in `results/detection/`; larger-sample res
 
 ## 6. Notes for an honest review
 
-- Four October fact files in `results/paper_facts/` (duplicate crops, VisDrone groups, CLIP weight files, run records), some quoted numbers, the model downloads and several checks were first made with one-off commands. The code was added on 2 December: `paper_facts_extra.py`, `quoted_numbers.py`, `run_checks.py` and `download_models.py`.
+- Four October fact files in `results/paper_facts/` (duplicate crops, VisDrone groups, CLIP weight files, run records), some quoted numbers, the model downloads and several checks were first made with one-off commands. The code was added on 2 December: `paper_facts_extra.py`, `paper_fact_tables.py`, `quoted_numbers.py`, `run_checks.py` and `download_models.py`. Two results first added by hand to files are now made by their scripts: the 20,000-permutation check (`drift_stats.py`) and the balanced-accuracy table (`drift_full_scale.py`).
 - `results/paper_facts/original_environment_records.txt` quotes local session logs, so it can't be rebuilt elsewhere.
 - Image decoding differs slightly from August (see README, "Reproducing"), so re-encoding crops gives close but not identical embeddings. Reported numbers come from the saved embeddings.

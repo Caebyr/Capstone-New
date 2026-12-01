@@ -58,7 +58,7 @@ src/
 
 experiments/        run from the root as `python -m experiments.<group>.<script>`; CODE_GUIDE.md maps every result to its script
   paper/            the submitted paper: run_remoteclip_vs_clip, run_xview_vs_visdrone, run_uavid_building, build_crop_manifests,
-                    drift_stats, classify_crops, join_results, verify_crop_identity, collect_paper_facts, paper_facts_extra
+                    drift_stats, classify_crops, join_results, verify_crop_identity, collect_paper_facts, paper_facts_extra, paper_fact_tables
   full_scale/       A1-A5, C2, C3: build_full_pools, encode_full_scale, drift_full_scale, same_domain_baseline, controls_a5,
                     same_backbone, controls_quality
   detection/        B1-B5, C1, 8 px: build_detection_sets, run_detectors, eval_detection, sam_pipeline, drift_detection_link,

@@ -93,6 +93,15 @@ def permutation_test(o, u, cat, rng, n_perm):
             "n_images_overhead": int(n_over_imgs), "n_images_uav": int(len(uniq) - n_over_imgs)}
 
 
+def extra_permutation():
+    """P1 fine-tuned large-vehicle is the only cell whose observed L2 is near the 2,000-permutation null maximum: repeat it with 20,000.
+    Own random generator (seed 7), so the other results do not depend on it."""
+    o, u = load_domain("P1", "overhead", "finetuned"), load_domain("P1", "uav", "finetuned")
+    r = permutation_test(o, u, "large-vehicle", np.random.default_rng(7), 20000)
+    return {"P1/finetuned/large-vehicle": {"n_perm": 20000, "seed": 7, "p_value": round(r["p_value"], 5), **{k: round(r[k], 5) for k in ("observed_l2", "null_l2_q999", "null_l2_max")},
+                                           "note": "only cell where observed L2 is near the 2000-permutation null maximum; re-run with 20000 permutations (extra_permutation)"}}
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     rng = np.random.default_rng(SEED)
@@ -164,6 +173,7 @@ def main():
 
     results["checks"] = [{"check": n, "passed": bool(ok)} for n, ok in checks]
     results["all_checks_passed"] = all(ok for _, ok in checks)
+    results["extra_permutation"] = extra_permutation()
     with open(os.path.join(OUT_DIR, "drift_stats.json"), "w") as f:
         json.dump(results, f, indent=2)
     write_table(results)
@@ -213,6 +223,9 @@ def write_table(results):
                 lines.append(f"| {c} | " + " | ".join(f"{r['point'][m][c]['Y']:.2f} {fmt_ci(r['bootstrap']['image'][m][c]['Y'], 2)}"
                                                        for m in r["models"]) + " |")
         lines.append("")
+    e, pm = results["extra_permutation"]["P1/finetuned/large-vehicle"], results["tasks"]["P1"]["permutation"]["finetuned"]["large-vehicle"]
+    lines += ["Note: P1 fine-tuned large-vehicle is the only cell whose observed L2 sits near the 2,000-permutation null maximum",
+              f"({pm['observed_l2']:.4f} vs {pm['null_l2_max']:.4f}). Re-run with {e['n_perm']:,} image-level permutations: p = {e['p_value']:.4f} (null 99.9th percentile {e['null_l2_q999']:.4f}).", ""]
     with open(os.path.join(OUT_DIR, "drift_stats_table.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
 
